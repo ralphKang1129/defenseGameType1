@@ -1,0 +1,5 @@
+[
+  {"a": "fire_mage",    "b": "water_archer",  "result": "steam_cannon"},
+  {"a": "water_priest", "b": "forest_sage",   "result": "moon_priest"},
+  {"a": "fire_knight",  "b": "forest_ranger", "result": "flame_sniper"}
+]

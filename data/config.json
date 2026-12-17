@@ -1,0 +1,46 @@
+{
+  "slot_count": 12,
+  "village_hp": 20,
+  "start_gold": 10,
+  "prep_time": 45,
+  "offer_count": 4,
+  "reroll_cost": 1,
+  "sell_refund": 2,
+  "income_base": 6,
+  "income_per_stage": 0.5,
+  "interest_per": 10,
+  "interest_max": 5,
+  "max_lives": 3,
+  "voluntary_rebirth_stage": 10,
+  "voluntary_bonus": 1.2,
+  "star_mult": [1.0, 2.2, 5.0],
+  "aura_star_scale": [1.0, 1.5, 2.0],
+  "element_thresholds": [2, 4, 6],
+  "elements": {
+    "fire":   {"name": "불", "color": "#ef4444", "stat": "dmg",   "stat_name": "공격력",   "values": [0.10, 0.25, 0.45]},
+    "water":  {"name": "물", "color": "#38bdf8", "stat": "aspd",  "stat_name": "공격속도", "values": [0.10, 0.25, 0.45]},
+    "forest": {"name": "숲", "color": "#4ade80", "stat": "range", "stat_name": "사거리",   "values": [0.08, 0.18, 0.30]}
+  },
+  "wave": {
+    "base_count": 8,
+    "count_per_stage": 1.5,
+    "base_hp": 22,
+    "hp_growth": 1.11,
+    "speed_base": 55,
+    "speed_per_stage": 0.9,
+    "speed_max": 105,
+    "spawn_interval": 0.8,
+    "boss_every": 10,
+    "boss_hp_mult": 14,
+    "swift_from": 5,
+    "swift_chance": 0.25,
+    "two_dir_from": 15
+  },
+  "rebirth": {"points_exp": 1.25, "points_mult": 0.8},
+  "upgrades": {
+    "atk":   {"name": "공격력",    "per": 0.05, "cost_base": 4, "cost_step": 3, "kind": "percent"},
+    "gold":  {"name": "골드 획득", "per": 0.05, "cost_base": 4, "cost_step": 3, "kind": "percent"},
+    "start": {"name": "시작 골드", "per": 2,    "cost_base": 3, "cost_step": 3, "kind": "flat"},
+    "hp":    {"name": "마을 체력", "per": 2,    "cost_base": 5, "cost_step": 4, "kind": "flat"}
+  }
+}

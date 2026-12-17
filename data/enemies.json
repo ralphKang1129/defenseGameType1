@@ -1,0 +1,5 @@
+{
+  "normal": {"name": "일반", "radius": 14, "color": "#f87171", "village_damage": 1, "speed_mult": 1.0, "hp_mult": 1.0},
+  "swift":  {"name": "질주", "radius": 11, "color": "#fbbf24", "village_damage": 1, "speed_mult": 1.8, "hp_mult": 0.5},
+  "boss":   {"name": "우두머리", "radius": 30, "color": "#a855f7", "village_damage": 8, "speed_mult": 0.6, "hp_mult": 1.0}
+}
