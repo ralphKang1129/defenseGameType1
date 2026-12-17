@@ -1,0 +1,39 @@
+name: Deploy Web to GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.7.2   # 로컬 Godot 버전과 맞춤. 태그가 없으면 가장 가까운 4.x 태그로 변경
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install export templates
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates
+          mv /root/.local/share/godot/export_templates/*/ ~/.local/share/godot/export_templates/4.7.2.stable || true
+      - name: Export Web
+        run: |
+          mkdir -p build/web
+          godot --headless --import || true
+          godot --headless --export-release Web build/web/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: build/web }
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4
