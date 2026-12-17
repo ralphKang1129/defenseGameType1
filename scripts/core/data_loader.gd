@@ -15,8 +15,13 @@ static func load_all() -> Dictionary:
 	var units := {}
 	for u in load_json("res://data/units.json"):
 		units[u["id"]] = u
+	var items := {}
+	for it in load_json("res://data/items.json"):
+		items[it["id"]] = it
 	return {
 		"units": units,
+		"items": items,
+		"bosses": load_json("res://data/bosses.json"),
 		"enemies": load_json("res://data/enemies.json"),
 		"recipes": load_json("res://data/recipes.json"),
 		"cfg": load_json("res://data/config.json"),

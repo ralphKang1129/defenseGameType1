@@ -16,6 +16,8 @@ func _init() -> void:
 	g = GameState.new(false)
 	for life in lives_to_run:
 		g.new_run()
+		if not g.run["start_choices"].is_empty():
+			g.pick_start_choice(0)
 		var reached := _play_life()
 		g.do_rebirth(false)
 		var pts: int = g.run["last_points"]
@@ -24,13 +26,50 @@ func _init() -> void:
 	quit()
 
 func _spend_points() -> void:
-	var order := ["atk", "start", "gold", "hp"]
+	var order := ["atk", "start", "gold", "interest", "hp", "reroll"]
 	var i := 0
-	while true:
+	var guard := 0
+	while guard < 200:
+		guard += 1
 		var k: String = order[i % order.size()]
 		if not g.buy_upgrade(k):
-			break
+			# 업그레이드가 막히면 자리/유닛 강화로 소진
+			var bought := false
+			for si in 12:
+				if g.buy_slot_lv(si):
+					bought = true
+					break
+			if not bought:
+				for id in g.meta["unlocked"]:
+					if g.buy_unit_lv(id):
+						bought = true
+						break
+			if not bought:
+				break
 		i += 1
+
+func _equip_all() -> void:
+	var guard := 0
+	while guard < 40 and not g.run["items"].is_empty():
+		guard += 1
+		var placed := false
+		for slot in 12:
+			if g.slots()[slot] != null:
+				var inv: Array = g.run["items"]
+				for idx in inv.size():
+					var it: Dictionary = g.items[inv[idx]]
+					if it["kind"] == "slot" and str(g.run["slot_items"][slot]) == "":
+						g.equip(idx, slot)
+						placed = true
+						break
+					if it["kind"] == "unit" and str(g.slots()[slot].get("item", "")) == "":
+						g.equip(idx, slot)
+						placed = true
+						break
+			if placed:
+				break
+		if not placed:
+			break
 
 # 일반 봇: 보이는 순서대로 구매. smart 봇: 가진 유닛/레시피 짝을 우선 구매.
 func _pick_offer() -> int:
@@ -69,21 +108,26 @@ func _try_recipes() -> void:
 func _battle(stage: int) -> bool:
 	var center := Vector2(360, 540)
 	var sim := Sim.new()
-	sim.setup({"cfg": g.cfg, "enemy_defs": g.enemies, "unit_defs": g.units, "slots": g.slots(),
+	sim.setup({"cfg": g.cfg, "enemy_defs": g.enemies, "boss_defs": g.bosses, "unit_defs": g.units, "items": g.items,
+		"slot_items": g.run["slot_items"], "perm": g.perm_mults(), "slots": g.slots(),
 		"slot_pos": Rules.slot_positions(center, 250.0, 12), "center": center, "village_radius": 70.0,
 		"bounds": Rect2(0, 0, 720, 1280), "wave": g.wave_for(stage), "village_hp": g.village_hp(), "atk_mult": g.atk_mult()})
 	var t := 0.0
 	while not sim.finished and t < 400.0:
 		sim.step(0.05)
 		t += 0.05
+	if sim.won:
+		g.settle_win(int(sim.bonus_gold))
+		if not g.run["reward"].is_empty():
+			g.take_reward(0)
 	return sim.won
 
 func _play_life() -> int:
 	while true:
 		_shop()
 		var stage: int = g.run["stage"]
+		_equip_all()
 		if _battle(stage):
-			g.settle_win()
 			if stage >= 80:
 				return stage
 		else:

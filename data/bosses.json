@@ -1,0 +1,67 @@
+{
+ "gatekeeper": {
+  "name": "방패의 수문장",
+  "color": "#60a5fa",
+  "radius": 32,
+  "hp_mult": 1.0,
+  "speed_mult": 0.6,
+  "ability": {
+   "type": "shield",
+   "every": 6.0,
+   "dur": 2.5
+  },
+  "desc": "주기적으로 방어막을 둘러 받는 피해가 크게 줄어듭니다"
+ },
+ "summoner": {
+  "name": "소환사",
+  "color": "#c084fc",
+  "radius": 28,
+  "hp_mult": 0.9,
+  "speed_mult": 0.6,
+  "ability": {
+   "type": "summon",
+   "every": 5.0,
+   "count": 4
+  },
+  "desc": "주기적으로 부하를 소환합니다"
+ },
+ "witch": {
+  "name": "봉인의 마녀",
+  "color": "#f472b6",
+  "radius": 28,
+  "hp_mult": 0.9,
+  "speed_mult": 0.65,
+  "ability": {
+   "type": "seal",
+   "every": 7.0,
+   "count": 3,
+   "dur": 3.0
+  },
+  "desc": "주기적으로 유닛 3기를 3초간 봉인합니다"
+ },
+ "splitter": {
+  "name": "분열체",
+  "color": "#a3e635",
+  "radius": 34,
+  "hp_mult": 1.0,
+  "speed_mult": 0.6,
+  "ability": {
+   "type": "split",
+   "count": 6
+  },
+  "desc": "쓰러지면 작은 적 6마리로 분열합니다"
+ },
+ "healer_king": {
+  "name": "치유 사제왕",
+  "color": "#fcd34d",
+  "radius": 30,
+  "hp_mult": 1.0,
+  "speed_mult": 0.6,
+  "ability": {
+   "type": "heal",
+   "rate": 0.04,
+   "radius": 170
+  },
+  "desc": "주변 적의 체력을 초당 4% 회복시킵니다"
+ }
+}

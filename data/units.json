@@ -1,31 +1,278 @@
 [
-  {"id": "fire_knight",   "name": "화염기사",   "element": "fire",   "tier": 1, "cost": 3, "glyph": "검",
-   "damage": 16, "range": 140, "cooldown": 0.8, "adj_same": {"dmg": 0.15},
-   "desc": "이웃이 같은 불 속성이면 공격력 +15%"},
-  {"id": "fire_mage",     "name": "불꽃술사",   "element": "fire",   "tier": 1, "cost": 3, "glyph": "술",
-   "damage": 11, "range": 260, "cooldown": 1.2, "splash": 55,
-   "desc": "범위 공격"},
-  {"id": "water_archer",  "name": "물빛궁수",   "element": "water",  "tier": 1, "cost": 3, "glyph": "궁",
-   "damage": 9, "range": 330, "cooldown": 0.55,
-   "desc": "빠른 원거리 공격"},
-  {"id": "water_priest",  "name": "물결사제",   "element": "water",  "tier": 1, "cost": 3, "glyph": "사",
-   "damage": 4, "range": 220, "cooldown": 1.0, "slow": {"amt": 0.4, "dur": 2.0, "radius": 60},
-   "desc": "적을 둔화"},
-  {"id": "forest_ranger", "name": "숲저격수",   "element": "forest", "tier": 1, "cost": 3, "glyph": "저",
-   "damage": 30, "range": 430, "cooldown": 1.8,
-   "desc": "느리지만 강한 장거리 공격"},
-  {"id": "forest_sage",   "name": "숲의현자",   "element": "forest", "tier": 1, "cost": 3, "glyph": "현",
-   "damage": 5, "range": 200, "cooldown": 1.2, "aura": {"dmg": 0.25},
-   "desc": "양옆 아군 공격력 +25%"},
-
-  {"id": "steam_cannon",  "name": "증기포",     "element": "water",  "tier": 2, "cost": 0, "glyph": "증",
-   "damage": 24, "range": 320, "cooldown": 1.0, "splash": 70,
-   "desc": "강력한 범위 공격"},
-  {"id": "moon_priest",   "name": "만월사제",   "element": "water",  "tier": 2, "cost": 0, "glyph": "월",
-   "damage": 6, "range": 260, "cooldown": 1.0, "slow": {"amt": 0.55, "dur": 2.5, "radius": 80},
-   "aura": {"dmg": 0.30, "aspd": 0.20},
-   "desc": "강한 둔화 + 양옆 공격력 +30%, 공속 +20%"},
-  {"id": "flame_sniper",  "name": "화염저격수", "element": "fire",   "tier": 2, "cost": 0, "glyph": "화",
-   "damage": 60, "range": 460, "cooldown": 1.6, "splash": 40,
-   "desc": "초장거리 고화력"}
+ {
+  "id": "fire_knight",
+  "name": "화염기사",
+  "element": "fire",
+  "tier": 1,
+  "cost": 3,
+  "glyph": "검",
+  "damage": 16,
+  "range": 140,
+  "cooldown": 0.8,
+  "adj_same": {
+   "dmg": 0.15
+  },
+  "desc": "이웃이 같은 불 속성이면 공격력 +15%",
+  "starter": true
+ },
+ {
+  "id": "fire_mage",
+  "name": "불꽃술사",
+  "element": "fire",
+  "tier": 1,
+  "cost": 3,
+  "glyph": "술",
+  "damage": 11,
+  "range": 260,
+  "cooldown": 1.2,
+  "splash": 55,
+  "desc": "범위 공격",
+  "starter": true
+ },
+ {
+  "id": "water_archer",
+  "name": "물빛궁수",
+  "element": "water",
+  "tier": 1,
+  "cost": 3,
+  "glyph": "궁",
+  "damage": 9,
+  "range": 330,
+  "cooldown": 0.55,
+  "desc": "빠른 원거리 공격",
+  "starter": true
+ },
+ {
+  "id": "water_priest",
+  "name": "물결사제",
+  "element": "water",
+  "tier": 1,
+  "cost": 3,
+  "glyph": "사",
+  "damage": 4,
+  "range": 220,
+  "cooldown": 1.0,
+  "slow": {
+   "amt": 0.4,
+   "dur": 2.0,
+   "radius": 60
+  },
+  "desc": "적을 둔화",
+  "starter": true
+ },
+ {
+  "id": "forest_ranger",
+  "name": "숲저격수",
+  "element": "forest",
+  "tier": 1,
+  "cost": 3,
+  "glyph": "저",
+  "damage": 30,
+  "range": 430,
+  "cooldown": 1.8,
+  "desc": "느리지만 강한 장거리 공격",
+  "starter": true
+ },
+ {
+  "id": "forest_sage",
+  "name": "숲의현자",
+  "element": "forest",
+  "tier": 1,
+  "cost": 3,
+  "glyph": "현",
+  "damage": 5,
+  "range": 200,
+  "cooldown": 1.2,
+  "aura": {
+   "dmg": 0.25
+  },
+  "desc": "양옆 아군 공격력 +25%",
+  "starter": true
+ },
+ {
+  "id": "ember_scout",
+  "name": "불씨척후",
+  "element": "fire",
+  "tier": 1,
+  "cost": 3,
+  "glyph": "척",
+  "damage": 6,
+  "range": 280,
+  "cooldown": 0.4,
+  "unlock_cost": 4,
+  "desc": "매우 빠른 연사"
+ },
+ {
+  "id": "fire_bomber",
+  "name": "폭약병",
+  "element": "fire",
+  "tier": 1,
+  "cost": 3,
+  "glyph": "폭",
+  "damage": 22,
+  "range": 210,
+  "cooldown": 2.0,
+  "splash": 90,
+  "unlock_cost": 6,
+  "desc": "넓은 범위 폭발"
+ },
+ {
+  "id": "ice_mage",
+  "name": "빙결술사",
+  "element": "water",
+  "tier": 1,
+  "cost": 3,
+  "glyph": "빙",
+  "damage": 7,
+  "range": 280,
+  "cooldown": 1.4,
+  "slow": {
+   "amt": 0.5,
+   "dur": 2.5,
+   "radius": 90
+  },
+  "unlock_cost": 6,
+  "desc": "넓은 범위 강한 둔화"
+ },
+ {
+  "id": "tide_guard",
+  "name": "해일수호자",
+  "element": "water",
+  "tier": 1,
+  "cost": 3,
+  "glyph": "수",
+  "damage": 4,
+  "range": 170,
+  "cooldown": 1.1,
+  "aura": {
+   "aspd": 0.25
+  },
+  "unlock_cost": 8,
+  "desc": "양옆 아군 공격속도 +25%"
+ },
+ {
+  "id": "thorn_trapper",
+  "name": "가시덫꾼",
+  "element": "forest",
+  "tier": 1,
+  "cost": 3,
+  "glyph": "덫",
+  "damage": 13,
+  "range": 300,
+  "cooldown": 1.0,
+  "splash": 45,
+  "slow": {
+   "amt": 0.25,
+   "dur": 1.5,
+   "radius": 45
+  },
+  "unlock_cost": 8,
+  "desc": "범위 공격 + 약한 둔화"
+ },
+ {
+  "id": "wind_archer",
+  "name": "바람궁수",
+  "element": "forest",
+  "tier": 1,
+  "cost": 3,
+  "glyph": "풍",
+  "damage": 15,
+  "range": 390,
+  "cooldown": 0.9,
+  "unlock_cost": 10,
+  "desc": "균형 잡힌 장거리 사수"
+ },
+ {
+  "id": "steam_cannon",
+  "name": "증기포",
+  "element": "water",
+  "tier": 2,
+  "cost": 0,
+  "glyph": "증",
+  "damage": 24,
+  "range": 320,
+  "cooldown": 1.0,
+  "splash": 70,
+  "desc": "강력한 범위 공격"
+ },
+ {
+  "id": "moon_priest",
+  "name": "만월사제",
+  "element": "water",
+  "tier": 2,
+  "cost": 0,
+  "glyph": "월",
+  "damage": 6,
+  "range": 260,
+  "cooldown": 1.0,
+  "slow": {
+   "amt": 0.55,
+   "dur": 2.5,
+   "radius": 80
+  },
+  "aura": {
+   "dmg": 0.3,
+   "aspd": 0.2
+  },
+  "desc": "강한 둔화 + 양옆 공격력 +30%, 공속 +20%"
+ },
+ {
+  "id": "flame_sniper",
+  "name": "화염저격수",
+  "element": "fire",
+  "tier": 2,
+  "cost": 0,
+  "glyph": "화",
+  "damage": 60,
+  "range": 460,
+  "cooldown": 1.6,
+  "splash": 40,
+  "desc": "초장거리 고화력"
+ },
+ {
+  "id": "inferno_trap",
+  "name": "지옥불덫",
+  "element": "fire",
+  "tier": 2,
+  "cost": 0,
+  "glyph": "옥",
+  "damage": 34,
+  "range": 290,
+  "cooldown": 1.5,
+  "splash": 110,
+  "desc": "광범위 폭발"
+ },
+ {
+  "id": "blizzard",
+  "name": "눈보라",
+  "element": "water",
+  "tier": 2,
+  "cost": 0,
+  "glyph": "눈",
+  "damage": 14,
+  "range": 350,
+  "cooldown": 1.1,
+  "slow": {
+   "amt": 0.6,
+   "dur": 2.5,
+   "radius": 130
+  },
+  "desc": "넓은 범위 강한 둔화"
+ },
+ {
+  "id": "storm_banner",
+  "name": "폭풍군기",
+  "element": "water",
+  "tier": 2,
+  "cost": 0,
+  "glyph": "기",
+  "damage": 10,
+  "range": 300,
+  "cooldown": 0.5,
+  "aura": {
+   "dmg": 0.2,
+   "aspd": 0.3
+  },
+  "desc": "양옆 공격력 +20%, 공속 +30%"
+ }
 ]

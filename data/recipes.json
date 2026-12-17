@@ -1,5 +1,32 @@
 [
-  {"a": "fire_mage",    "b": "water_archer",  "result": "steam_cannon"},
-  {"a": "water_priest", "b": "forest_sage",   "result": "moon_priest"},
-  {"a": "fire_knight",  "b": "forest_ranger", "result": "flame_sniper"}
+ {
+  "a": "fire_mage",
+  "b": "water_archer",
+  "result": "steam_cannon"
+ },
+ {
+  "a": "water_priest",
+  "b": "forest_sage",
+  "result": "moon_priest"
+ },
+ {
+  "a": "fire_knight",
+  "b": "forest_ranger",
+  "result": "flame_sniper"
+ },
+ {
+  "a": "fire_bomber",
+  "b": "thorn_trapper",
+  "result": "inferno_trap"
+ },
+ {
+  "a": "ice_mage",
+  "b": "wind_archer",
+  "result": "blizzard"
+ },
+ {
+  "a": "tide_guard",
+  "b": "ember_scout",
+  "result": "storm_banner"
+ }
 ]

@@ -60,6 +60,8 @@ static func merge_all(slots: Array, prefer: int = -1) -> Array:
 				var removed := 0
 				for idx in idxs:
 					if idx != keep and removed < 2:
+						if str(slots[idx].get("item", "")) != "":
+							events.append({"freed": slots[idx]["item"]})  # 합쳐지며 사라지는 유닛의 장비는 돌려준다
 						slots[idx] = null
 						removed += 1
 				slots[keep]["star"] = int(slots[keep]["star"]) + 1
@@ -86,7 +88,11 @@ static func element_counts(slots: Array, defs: Dictionary) -> Dictionary:
 	return counts
 
 # 반환: 칸별 {"dmg","aspd","range"} 배수 (1.0 = 보너스 없음)
-static func compute_buffs(slots: Array, defs: Dictionary, cfg: Dictionary) -> Array:
+static func _add_stats(target: Dictionary, stats: Dictionary, scale: float) -> void:
+	for k in stats:
+		target[k] += float(stats[k]) * scale
+
+static func compute_buffs(slots: Array, defs: Dictionary, cfg: Dictionary, slot_items: Array = [], items: Dictionary = {}) -> Array:
 	var n := slots.size()
 	var add: Array = []
 	for i in n:
@@ -110,6 +116,19 @@ static func compute_buffs(slots: Array, defs: Dictionary, cfg: Dictionary) -> Ar
 			if d.has("adj_same") and nb != null and defs[nb["id"]]["element"] == d["element"]:
 				for stat in d["adj_same"]:
 					add[i][stat] += float(d["adj_same"][stat])
+	# 아이템: 자리 아이템은 칸에, 유닛 장비는 유닛에 붙는다
+	for i in n:
+		if slot_items.size() == n and str(slot_items[i]) != "":
+			var it: Dictionary = items[slot_items[i]]
+			var st: Dictionary = it.get("stats", {})
+			_add_stats(add[i], st, 1.0)
+			var share := float(it.get("share", 0.0))
+			if share > 0.0:
+				for j in [(i - 1 + n) % n, (i + 1) % n]:
+					_add_stats(add[j], st, share)
+		var u: Variant = slots[i]
+		if u != null and str(u.get("item", "")) != "":
+			_add_stats(add[i], items[u["item"]].get("stats", {}), 1.0)
 	var out: Array = []
 	for i in n:
 		out.append({"dmg": 1.0 + add[i]["dmg"], "aspd": 1.0 + add[i]["aspd"], "range": 1.0 + add[i]["range"]})
@@ -131,7 +150,7 @@ static func synergy_summary(slots: Array, defs: Dictionary, cfg: Dictionary) -> 
 static func is_boss_stage(stage: int, cfg: Dictionary) -> bool:
 	return stage % int(cfg["wave"]["boss_every"]) == 0
 
-static func build_wave(stage: int, run_seed: int, cfg: Dictionary, enemy_defs: Dictionary) -> Dictionary:
+static func build_wave(stage: int, run_seed: int, cfg: Dictionary, enemy_defs: Dictionary, trial: int = 0) -> Dictionary:
 	var w: Dictionary = cfg["wave"]
 	var n: int = int(cfg["slot_count"])
 	var rng := RandomNumberGenerator.new()
@@ -145,7 +164,7 @@ static func build_wave(stage: int, run_seed: int, cfg: Dictionary, enemy_defs: D
 	var angles: Array = []
 	for d in dirs:
 		angles.append(slot_angle(d, n))
-	var hp0: float = float(w["base_hp"]) * pow(float(w["hp_growth"]), stage - 1)
+	var hp0: float = float(w["base_hp"]) * pow(float(w["hp_growth"]), stage - 1) * (1.0 + float(cfg["trial"]["hp_per"]) * trial)
 	var spd0: float = minf(float(w["speed_base"]) + float(w["speed_per_stage"]) * (stage - 1), float(w["speed_max"]))
 	var boss := is_boss_stage(stage, cfg)
 	var count := int(float(w["base_count"]) + float(w["count_per_stage"]) * (stage - 1))
@@ -154,14 +173,32 @@ static func build_wave(stage: int, run_seed: int, cfg: Dictionary, enemy_defs: D
 	var entries: Array = []
 	for i in count:
 		var type := "normal"
-		if stage >= int(w["swift_from"]) and rng.randf() < float(w["swift_chance"]):
-			type = "swift"
+		var roll := rng.randf()
+		var edge := 0.0
+		if stage >= int(w["brute_from"]):
+			edge += float(w["brute_chance"])
+			if roll < edge:
+				type = "brute"
+		if type == "normal" and stage >= int(w["swift_from"]):
+			edge += float(w["swift_chance"])
+			if roll < edge:
+				type = "swift"
+		if type == "normal" and stage >= int(w["swarm_from"]):
+			edge += float(w["swarm_chance"])
+			if roll < edge:
+				type = "swarm"
 		var ed: Dictionary = enemy_defs[type]
 		entries.append({"t": i * float(w["spawn_interval"]), "angle": angles[i % angles.size()], "type": type,
-			"hp": hp0 * float(ed["hp_mult"]), "speed": spd0 * float(ed["speed_mult"])})
+			"hp": hp0 * float(ed["hp_mult"]), "speed": spd0 * float(ed["speed_mult"]), "base_hp": hp0, "base_speed": spd0})
 	if boss:
 		var bd: Dictionary = enemy_defs["boss"]
-		entries.append({"t": count * float(w["spawn_interval"]) * 0.5, "angle": angles[0], "type": "boss",
-			"hp": hp0 * float(w["boss_hp_mult"]) * float(bd["hp_mult"]), "speed": spd0 * float(bd["speed_mult"])})
+		var order: Array = cfg["boss_order"]
+		var boss_id: String = order[(stage / int(w["boss_every"]) - 1) % order.size()]
+		entries.append({"t": count * float(w["spawn_interval"]) * 0.5, "angle": angles[0], "type": "boss", "boss_id": boss_id,
+			"hp": hp0 * float(w["boss_hp_mult"]) * float(bd["hp_mult"]), "speed": spd0 * float(bd["speed_mult"]), "base_hp": hp0, "base_speed": spd0})
 	entries.sort_custom(func(a, b): return a["t"] < b["t"])
-	return {"stage": stage, "dirs": dirs, "angles": angles, "entries": entries, "boss": boss}
+	var boss_id_out := ""
+	for e in entries:
+		if e.has("boss_id"):
+			boss_id_out = e["boss_id"]
+	return {"stage": stage, "dirs": dirs, "angles": angles, "entries": entries, "boss": boss, "boss_id": boss_id_out}

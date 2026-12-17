@@ -1,0 +1,109 @@
+[
+ {
+  "id": "seal_haste",
+  "name": "공속의 인장",
+  "kind": "slot",
+  "stats": {
+   "aspd": 0.3
+  },
+  "desc": "이 칸 공격속도 +30%"
+ },
+ {
+  "id": "stone_range",
+  "name": "사거리의 돌",
+  "kind": "slot",
+  "stats": {
+   "range": 0.25
+  },
+  "desc": "이 칸 사거리 +25%"
+ },
+ {
+  "id": "altar_power",
+  "name": "힘의 제단",
+  "kind": "slot",
+  "stats": {
+   "dmg": 0.3
+  },
+  "desc": "이 칸 공격력 +30%"
+ },
+ {
+  "id": "resonance",
+  "name": "공명석",
+  "kind": "slot",
+  "stats": {
+   "dmg": 0.2
+  },
+  "share": 0.5,
+  "desc": "이 칸 공격력 +20%, 양옆 칸에 절반 전달"
+ },
+ {
+  "id": "gold_jar",
+  "name": "금화 항아리",
+  "kind": "slot",
+  "kill_gold": 0.2,
+  "desc": "이 칸 유닛이 적을 처치할 때마다 골드 0.2"
+ },
+ {
+  "id": "triple_seal",
+  "name": "삼중 인장",
+  "kind": "slot",
+  "stats": {
+   "dmg": 0.12,
+   "aspd": 0.12,
+   "range": 0.12
+  },
+  "desc": "이 칸 공격력/공속/사거리 +12%"
+ },
+ {
+  "id": "sharp_blade",
+  "name": "날카로운 검",
+  "kind": "unit",
+  "stats": {
+   "dmg": 0.4
+  },
+  "desc": "장착 유닛 공격력 +40%"
+ },
+ {
+  "id": "swift_boots",
+  "name": "신속의 장화",
+  "kind": "unit",
+  "stats": {
+   "aspd": 0.4
+  },
+  "desc": "장착 유닛 공격속도 +40%"
+ },
+ {
+  "id": "eagle_eye",
+  "name": "독수리의 눈",
+  "kind": "unit",
+  "stats": {
+   "range": 0.35
+  },
+  "desc": "장착 유닛 사거리 +35%"
+ },
+ {
+  "id": "balance_charm",
+  "name": "균형 부적",
+  "kind": "unit",
+  "stats": {
+   "dmg": 0.18,
+   "aspd": 0.18,
+   "range": 0.18
+  },
+  "desc": "장착 유닛 공격력/공속/사거리 +18%"
+ },
+ {
+  "id": "blast_orb",
+  "name": "폭발 구슬",
+  "kind": "unit",
+  "splash_add": 40,
+  "desc": "장착 유닛의 범위 공격 반경 +40"
+ },
+ {
+  "id": "frost_charm",
+  "name": "서리 부적",
+  "kind": "unit",
+  "slow_add": 0.2,
+  "desc": "장착 유닛의 공격이 적을 20% 둔화"
+ }
+]
