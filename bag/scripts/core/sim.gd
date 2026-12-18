@@ -36,6 +36,8 @@ func setup(d_: Dictionary, run: Dictionary, wave: int, trap_mult_: float = 1.0) 
 				"atk": st["atk"], "cd": st["cd"], "t": st["cd"] * (0.5 + 0.1 * s), "dtype": st["dtype"], "regen": st["regen"],
 				"trait": d["monsters"][inst["id"]]["trait"], "dealt": 0.0, "kills": 0, "alive": true,
 				"revived": false, "ghost": inst["ghost"]})
+			var u: Dictionary = units[units.size() - 1]
+			u["revive"] = cfg["ghost_revive_hp"] if inst["ghost"] else (cfg["phoenix_revive_hp"] if u["trait"] == "phoenix" else 0.0)
 		rooms.append({"el": room["el"], "trap": room["trap"], "mons": units})
 	var g := Rules.hero_scale(wave, cfg)
 	for e in d["waves"][wave - 1]:
@@ -84,9 +86,9 @@ func _kill_hero(h: Dictionary, killer: Variant) -> void:
 				break
 
 func _kill_mon(m: Dictionary) -> void:
-	if m["ghost"] and not m["revived"]:
+	if m["revive"] > 0.0 and not m["revived"]:
 		m["revived"] = true
-		m["hp"] = round(m["maxhp"] * cfg["ghost_revive_hp"])
+		m["hp"] = round(m["maxhp"] * m["revive"])
 		events.append({"k": "mon_revive", "uid": m["uid"]})
 		return
 	m["alive"] = false
@@ -106,6 +108,10 @@ func _hit_hero(m: Dictionary, h: Dictionary, mult: float) -> void:
 	m["inst"]["dealt"] += dmg
 	if m["trait"] == "chill":
 		h["slow_t"] = cfg["slow_time"]
+	elif m["trait"] == "burn":
+		h["poison_t"] = maxf(h["poison_t"], cfg["burn_time"])
+	elif m["trait"] == "lifesteal":
+		m["hp"] = minf(m["maxhp"], m["hp"] + dmg * cfg["lifesteal"])
 	events.append({"k": "hero_hit", "uid": h["uid"], "v": int(round(dmg)), "src": m["uid"]})
 	if h["hp"] <= 0 and h["alive"]:
 		_kill_hero(h, m)
@@ -113,6 +119,8 @@ func _hit_hero(m: Dictionary, h: Dictionary, mult: float) -> void:
 func _hit_mon(h: Dictionary, m: Dictionary, mult: float) -> void:
 	var dmg: float = h["atk"] * mult * _rally()
 	if m["trait"] == "magres" and h["dtype"] == "magic":
+		dmg *= 0.5
+	elif m["trait"] == "physres" and h["dtype"] == "phys":
 		dmg *= 0.5
 	dmg = maxf(1.0, dmg)
 	m["hp"] -= dmg
@@ -209,6 +217,11 @@ func _fight(dt: float) -> void:
 					tgt = h
 					break
 			_hit_hero(m, tgt, 1.0)
+			if m["trait"] == "cleave":
+				for h2 in targets:
+					if h2 != tgt and h2["alive"]:
+						_hit_hero(m, h2, cfg["cleave_second"])
+						break
 	var snare := _snare()
 	for h in alive_heroes():
 		var living := alive_mons(cur)

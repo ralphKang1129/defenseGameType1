@@ -22,6 +22,10 @@ static func load_all() -> Dictionary:
 	var monsters: Array = load_json("res://data/monsters.json")
 	var overlords: Array = load_json("res://data/overlords.json")
 	var heroes: Array = load_json("res://data/heroes.json")
+	var gear_set := {}
+	for st in loot["set"]:
+		for pid in st["pieces"]:
+			gear_set[pid] = st["id"]
 	return {
 		"cfg": load_json("res://data/config.json"),
 		"monsters": by_id(monsters),
@@ -32,6 +36,9 @@ static func load_all() -> Dictionary:
 		"hero_order": heroes.map(func(h): return h["id"]),
 		"gear": by_id(loot["gear"]),
 		"traps": by_id(loot["trap"]),
+		"sets": by_id(loot["set"]),
+		"gear_set": gear_set,
+		"recipes": load_json("res://data/recipes.json"),
 		"waves": load_json("res://data/waves.json"),
 		"symbiosis": load_json("res://data/symbiosis.json"),
 	}

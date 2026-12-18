@@ -47,6 +47,7 @@ var starter_sel := -1
 var ov_pick := 0
 var show_help := false
 var dex_sel := ""
+var dex_tab := 0
 var nosave := false
 var shake := 0.0
 var t_anim := 0.0
@@ -72,15 +73,17 @@ func _fit() -> void:
 
 # ---------- 데모/테스트용 ----------
 func _demo(kind: String) -> void:
-	game.meta["owned"] = ["mon_slime", "mon_bat", "mon_flame", "mon_frog", "mon_golem"]
+	game.meta["owned"] = ["mon_slime", "mon_bat", "mon_flame", "mon_frog", "mon_golem", "mon_magmaslime", "mon_inferno", "mon_mimic"]
+	game.meta["recipes"] = ["mon_magmaslime"]
 	game.meta["seen"] = ["hero_warrior", "hero_mage", "hero_rogue", "hero_cleric"]
 	game.meta["ghosts"] = [{"id": "mon_slime", "hb": 6.0, "ab": 1.0, "lvl": 1}, {"id": "mon_ghoul", "hb": 3.0, "ab": 2.0, "lvl": 0}]
 	game.meta["tutorial"] = true
 	if kind == "title":
 		return
-	if kind == "dex":
+	if kind == "dex" or kind == "dex2" or kind == "dex3":
 		ph = Ph.DEX
-		dex_sel = "mon_frog"
+		dex_sel = "mon_magmaslime"
+		dex_tab = 0 if kind == "dex" else (1 if kind == "dex2" else 2)
 		return
 	if kind == "starter":
 		_open_starter()
@@ -99,14 +102,20 @@ func _demo(kind: String) -> void:
 	for e in layout:
 		uid += 1
 		r["rooms"][e[0]]["slots"][e[1]] = R.new_inst(e[2], uid)
-	r["rooms"][0]["slots"][1]["gear"] = "gear_sword"
-	r["rooms"][2]["slots"][0]["gear"] = "gear_book"
+	r["rooms"][0]["slots"][1]["gear"]["weapon"] = "gear_sword"
+	r["rooms"][0]["slots"][1]["gear"]["armor"] = "gear_shield"
+	r["rooms"][0]["slots"][1]["gear"]["acc"] = "gear_boots+1"
+	r["rooms"][2]["slots"][0]["gear"]["weapon"] = "gear_book"
+	r["rooms"][0]["slot_lv"][1] = 2
+	r["rooms"][1]["slot_lv"][0] = 1
 	r["rooms"][1]["trap"] = "trap_spike"
 	r["rooms"][3]["slots"].append(null)
 	r["bench"][0] = R.new_inst("mon_ghoul", 150)
 	r["bench"][1] = R.new_inst("mon_mimic", 151)
-	r["inv"][0] = "gear_shield"
+	r["inv"][0] = "gear_helm"
 	r["inv"][1] = "trap_poison"
+	r["inv"][2] = "gear_helm"
+	r["inv"][3] = "gear_fang"
 	ph = Ph.PREP
 	if kind == "frog":
 		sel = {"k": "mon", "loc": game.loc_room(1, 0)}
@@ -114,6 +123,17 @@ func _demo(kind: String) -> void:
 		sel = {"k": "room", "r": 1}
 	elif kind == "mon":
 		sel = {"k": "mon", "loc": game.loc_room(0, 1)}
+	elif kind == "merge":
+		r["rooms"][3]["slots"][0] = R.new_inst("mon_slime", 160)
+		r["rooms"][3]["slots"][2] = R.new_inst("mon_flame", 161)
+		r["bench"][2] = R.new_inst("mon_slime", 162)
+		r["rooms"][3]["slots"][1] = R.new_inst("mon_slime", 163)
+		r["rooms"][3]["slots"][1]["star"] = 2
+		sel = {"k": "mon", "loc": game.loc_room(0, 2)}
+	elif kind == "slot":
+		sel = {"k": "slot", "loc": game.loc_room(3, 0)}
+	elif kind == "inv":
+		sel = {"k": "inv", "i": 3}
 	elif kind == "battle":
 		_start_battle()
 		for i in 70:
@@ -307,7 +327,8 @@ func _draw_monster(id: String, c: Vector2, sz: float, fl: float = 0.0, ghost: bo
 			draw_line(c + Vector2(-k * 0.25, -k * 0.2), c + Vector2(k * 0.27, -k * 0.2), _tc(C_INK), 2.5)
 		_:
 			_ellipse(c, k, k, col)
-			_eyes(c, k * 0.3, k * 0.2)
+			_eyes(c + Vector2(0, -k * 0.2), k * 0.3, k * 0.18)
+			_text_c(md["glyph"], c + Vector2(0, k * 0.5), int(k * 0.6), _tc(C_INK))
 	_ghost_fx = false
 	if ghost:
 		draw_arc(c, k * 1.15, 0, TAU, 28, Color(0.75, 0.95, 1, 0.55), 2.0)
@@ -378,23 +399,34 @@ func _draw_overlord(id: String, c: Vector2, sz: float) -> void:
 	draw_circle(c + Vector2(-k * 0.38, -k * 0.05), k * 0.08, Color(1, 0.5, 0.55, 0.6))
 	draw_circle(c + Vector2(k * 0.38, -k * 0.05), k * 0.08, Color(1, 0.5, 0.55, 0.6))
 
+func _rar_col(rid: String) -> Color:
+	return Rules.rarity_color(rid, game.cfg)
+
 func _draw_item_tile(id: String, rc: Rect2) -> void:
-	var tex := _img("items", id)
+	var base := Rules.gear_base(id)
+	var tex := _img("items", base)
 	var col := Color("3f6aa0")
 	var glyph := "?"
-	var is_trap: bool = game.d["traps"].has(id)
-	if game.d["gear"].has(id):
-		glyph = game.d["gear"][id]["glyph"]
-		col = Color("3f6aa0")
-	elif is_trap:
-		glyph = game.d["traps"][id]["glyph"]
+	var border := Color(1, 1, 1, 0.35)
+	var bw := 2
+	if game.d["gear"].has(base):
+		var gd: Dictionary = game.d["gear"][base]
+		glyph = gd["glyph"]
+		if Rules.rarity_idx(gd["rarity"], game.cfg) > 0:
+			border = _rar_col(gd["rarity"])
+			bw = 3
+	elif game.d["traps"].has(base):
+		glyph = game.d["traps"][base]["glyph"]
 		col = Color("a8473f")
-	_panel(rc, col, C_GOLD if id.begins_with("gear_king") or id.begins_with("gear_halo") else Color(1, 1, 1, 0.35), 10, 2)
+	_panel(rc, col, border, 10, bw)
 	if tex != null:
 		draw_texture_rect(tex, rc.grow(-4), false)
 	else:
 		_text_c(glyph, rc.get_center() + Vector2(0, -2), int(rc.size.y * 0.5))
 		_text_c(game.item_name(id), Vector2(rc.get_center().x, rc.end.y - 10), 12, Color(1, 1, 1, 0.85))
+	var pl := Rules.gear_plus(id)
+	if pl > 0:
+		_text("+%d" % pl, rc.position + Vector2(rc.size.x - 26, 17), 16, C_GOLD)
 
 # ---------- 좌표 ----------
 func room_rect(r: int) -> Rect2:
@@ -441,6 +473,9 @@ func loc_center(loc: Dictionary) -> Vector2:
 func hero_target(idx: int, r: int, boss: bool) -> Vector2:
 	var rc := room_rect(r)
 	return Vector2(676 - (idx % 4) * 56, rc.position.y + 44 + (idx / 4) * 64)
+
+func _can_merge(loc: Dictionary) -> bool:
+	return game.can_star_merge(loc) or not game.recipe_options(loc).is_empty()
 
 func _say(s: String) -> void:
 	toast = s
@@ -596,6 +631,9 @@ func _press(p: Vector2) -> void:
 	if not loc.is_empty() and game.get_mon(loc) != null:
 		drag = {"k": "mon", "loc": loc, "pos": p, "start": p}
 		return
+	if not loc.is_empty() and loc["k"] == "room":
+		sel = {"k": "slot", "loc": loc}
+		return
 	var ii := hit_inv(p)
 	if ii >= 0 and game.run["inv"][ii] != "":
 		drag = {"k": "inv", "i": ii, "pos": p, "start": p}
@@ -621,6 +659,11 @@ func _release(p: Vector2) -> void:
 			game.move(d["loc"], loc)
 			sel = {"k": "mon", "loc": loc}
 	else:
+		var j := hit_inv(p)
+		if j >= 0 and j != d["i"] and game.run["inv"][j] != "" and game.d["gear"].has(Rules.gear_base(game.run["inv"][d["i"]])):
+			_say(game.merge_gear(d["i"], j))
+			sel = {}
+			return
 		var err := _apply_inv(d["i"], p)
 		if err != "":
 			_say(err)
@@ -628,7 +671,7 @@ func _release(p: Vector2) -> void:
 func _apply_inv(i: int, p: Vector2) -> String:
 	var id: String = game.run["inv"][i]
 	var loc := hit_loc(p)
-	if game.d["gear"].has(id):
+	if game.d["gear"].has(Rules.gear_base(id)):
 		if not loc.is_empty() and game.get_mon(loc) != null:
 			var e: String = game.equip(i, loc)
 			if e == "":
@@ -647,7 +690,7 @@ func _tap(d: Dictionary, p: Vector2) -> void:
 	if d["k"] == "mon":
 		var cur: Dictionary = sel
 		# 선택된 보관함 아이템이 있으면 이 몬스터에게 적용
-		if cur.get("k", "") == "inv" and game.d["gear"].has(game.run["inv"][cur["i"]]):
+		if cur.get("k", "") == "inv" and game.d["gear"].has(Rules.gear_base(game.run["inv"][cur["i"]])):
 			var e: String = game.equip(cur["i"], d["loc"])
 			if e != "":
 				_say(e)
@@ -669,6 +712,7 @@ func _on_button(id: String, arg: Variant) -> void:
 		"dex":
 			ph = Ph.DEX
 			dex_sel = ""
+			dex_tab = 0
 		"help":
 			show_help = true
 		"help_ok":
@@ -713,7 +757,21 @@ func _on_button(id: String, arg: Variant) -> void:
 		"untrap":
 			game.remove_trap(int(arg))
 		"ungear":
-			game.unequip(sel["loc"])
+			if not game.unequip(sel["loc"], str(arg)):
+				_say("보관함이 가득 찼어요")
+		"starup":
+			_say(game.star_merge(sel["loc"]))
+			sel = {}
+		"combine":
+			var cmsg: String = game.combine(sel["loc"], arg)
+			_say(cmsg)
+			sel = {"k": "mon", "loc": sel["loc"]}
+		"slotup":
+			var sl: Dictionary = arg
+			_say(game.upgrade_slot(sl["r"], sl["s"]))
+		"dextab":
+			dex_tab = int(arg)
+			dex_sel = ""
 		"devour":
 			var pair: Array = arg
 			_say(game.devour(pair[0], pair[1]))
@@ -750,18 +808,19 @@ func _draw() -> void:
 func _draw_help() -> void:
 	_modal = true
 	draw_rect(Rect2(0, 0, W, H), Color(0, 0, 0, 0.75))
-	_panel(Rect2(40, 280, 640, 640), C_PANEL, C_GOLD, 22, 3)
-	_text_c("마왕의 곳간 이용법", Vector2(360, 340), 36, C_GOLD)
+	_panel(Rect2(40, 240, 640, 720), C_PANEL, C_GOLD, 22, 3)
+	_text_c("마왕의 곳간 이용법", Vector2(360, 300), 36, C_GOLD)
 	var tips := ["용사 파티가 아래 입구에서 위쪽 핵(곳간)을 노리고 쳐들어와요. 입구에서 가까운 1방부터 차례로 돌파해요.",
 		"방마다 몬스터를 배치하세요. 끌어서 옮길 수 있고, 방 속성이 같으면 강해지고 상극이면 약해져요.",
 		"쓰러뜨린 용사의 가방에서 전리품을 골라 던전을 키워요. 직업마다 가방 속 물건이 달라요.",
 		"장비는 몬스터에게, 함정은 방 빈 곳에 끌어 놓으세요. 몬스터를 탭하면 정보가 보여요.",
+		"같은 몬스터 3마리는 ★업, 서로 다른 둘은 조합해서 더 높은 등급이 돼요. 몬스터를 탭하면 버튼이 나와요.",
 		"던전이 무너져도 가장 활약한 수하 2마리가 유령이 되어 다음 판에 돌아와요."]
-	var y := 400.0
+	var y := 360.0
 	for i in tips.size():
 		_text("%d." % (i + 1), Vector2(70, y), 24, C_GOLD)
 		y = _para(tips[i], Vector2(110, y), 22, C_TEXT, 540, 32) + 14
-	_btn("help_ok", Rect2(210, 820, 300, 70), "알겠어요", true, C_BTN, 30)
+	_btn("help_ok", Rect2(210, 860, 300, 70), "알겠어요", true, C_BTN, 30)
 
 func _draw_title() -> void:
 	_text_c(game.cfg["title"], Vector2(360, 120), 66, C_GOLD)
@@ -827,28 +886,91 @@ func _draw_starter() -> void:
 			_area("starter", rc2, idx)
 	_btn("go", Rect2(150, 1170, 420, 84), "이 수하와 시작", starter_sel >= 0, C_BTN, 32)
 
+func _recipe_of(to: String) -> Dictionary:
+	for rc in game.d["recipes"]:
+		if rc["to"] == to:
+			return rc
+	return {}
+
+func _mname(id: String, known: bool) -> String:
+	return game.d["monsters"][id]["name"] if known else "???"
+
 func _draw_dex() -> void:
-	_text_c("도감", Vector2(360, 60), 40, C_GOLD)
-	_text_c("몬스터 %d/%d" % [game.meta["owned"].size(), game.d["monster_order"].size()], Vector2(120, 118), 22, C_DIM)
+	_text_c("도감", Vector2(360, 50), 38, C_GOLD)
 	var mi: Array = game.d["monster_order"]
+	var tabs := ["몬스터 %d/%d" % [game.meta["owned"].size(), mi.size()], "용사 %d/%d" % [game.meta["seen"].size(), game.d["hero_order"].size()],
+		"조합 %d/%d" % [game.meta["recipes"].size(), game.d["recipes"].size()]]
+	for i in 3:
+		_btn("dextab", Rect2(24 + i * 228, 84, 216, 52), tabs[i], true, C_BTN if dex_tab == i else Color("4a4468"), 22, i)
+	if dex_tab == 0:
+		_draw_dex_monsters(mi)
+	elif dex_tab == 1:
+		_draw_dex_heroes()
+	else:
+		_draw_dex_recipes()
+	_btn("back", Rect2(210, 1190, 300, 70), "돌아가기", true, Color("4a4468"), 30)
+
+func _draw_dex_monsters(mi: Array) -> void:
 	for i in mi.size():
 		var id: String = mi[i]
-		var rc := Rect2(24 + (i % 4) * 172, 140 + (i / 4) * 160, 164, 150)
+		var md: Dictionary = game.d["monsters"][id]
+		var rc := Rect2(24 + (i % 4) * 172, 150 + (i / 4) * 114, 164, 106)
 		var owned: bool = game.meta["owned"].has(id)
-		_panel(rc, C_PANEL, C_GOLD if dex_sel == id else Color(1, 1, 1, 0.1), 14, 3 if dex_sel == id else 2)
+		var rcol := _rar_col(md["rarity"]) if owned else Color(1, 1, 1, 0.1)
+		_panel(rc, C_PANEL, C_GOLD if dex_sel == id else rcol, 14, 4 if dex_sel == id else 2)
 		if owned:
-			_draw_monster(id, rc.position + Vector2(82, 62), 76)
-			_text_c(game.d["monsters"][id]["name"], Vector2(rc.get_center().x, rc.end.y - 24), 20)
+			_draw_monster(id, rc.position + Vector2(82, 40), 54)
+			_text_c(md["name"], Vector2(rc.get_center().x, rc.end.y - 28), 17)
+			_text_c(Rules.rarity_name(md["rarity"], game.cfg), Vector2(rc.get_center().x, rc.end.y - 11), 13, _rar_col(md["rarity"]))
 		else:
-			_ellipse(rc.position + Vector2(82, 62), 32, 32, Color("2a2640"))
-			_text_c("?", rc.position + Vector2(82, 62), 36, C_DIM)
-			_text_c("아직 못 만남", Vector2(rc.get_center().x, rc.end.y - 24), 17, C_DIM)
+			_ellipse(rc.position + Vector2(82, 40), 24, 24, Color("2a2640"))
+			_text_c("?", rc.position + Vector2(82, 40), 28, C_DIM)
+			_text_c(Rules.rarity_name(md["rarity"], game.cfg), Vector2(rc.get_center().x, rc.end.y - 14), 14, C_DIM)
 		_area("dexsel", rc, id)
-	_text_c("용사 %d/%d" % [game.meta["seen"].size(), game.d["hero_order"].size()], Vector2(110, 484), 22, C_DIM)
+	var py := 740.0
+	_panel(Rect2(24, py, 672, 430), C_PANEL, Color(1, 1, 1, 0.1), 14, 2)
+	if dex_sel != "" and game.d["monsters"].has(dex_sel) and game.meta["owned"].has(dex_sel):
+		var md2: Dictionary = game.d["monsters"][dex_sel]
+		_text(md2["name"], Vector2(44, py + 44), 30)
+		_chip(Rules.rarity_name(md2["rarity"], game.cfg), Rect2(220, py + 20, 70, 28), _rar_col(md2["rarity"]).darkened(0.35), 17)
+		_chip(_ename(md2["element"]), Rect2(298, py + 20, 70, 28), _ec(md2["element"]).darkened(0.3), 17)
+		_text("체력 %d  공격 %d  간격 %.1f초" % [md2["hp"] * game.cfg["mon_mult"], md2["atk"] * game.cfg["mon_mult"], md2["cd"]], Vector2(44, py + 84), 20, C_DIM)
+		var yy := _para(md2["desc"], Vector2(44, py + 122), 21, C_TEXT, 620, 28)
+		# 만드는 법
+		var made := _recipe_of(dex_sel)
+		if not made.is_empty():
+			var known: bool = game.meta["recipes"].has(dex_sel)
+			_text("조합법: %s + %s" % [_mname(made["a"], known or game.meta["owned"].has(made["a"])), _mname(made["b"], known or game.meta["owned"].has(made["b"]))], Vector2(44, yy + 14), 20, C_GOLD)
+			yy += 38.0
+		elif Rules.rarity_idx(md2["rarity"], game.cfg) <= 2:
+			_text("얻는 법: 용사의 가방에서 알로 나와요", Vector2(44, yy + 14), 20, C_GOLD)
+			yy += 38.0
+		# 재료로 쓰이는 조합
+		var uses: Array = []
+		for rc2 in game.d["recipes"]:
+			if rc2["a"] == dex_sel or rc2["b"] == dex_sel:
+				var k2: bool = game.meta["recipes"].has(rc2["to"])
+				var partner: String = rc2["b"] if rc2["a"] == dex_sel else rc2["a"]
+				uses.append("%s → %s" % [_mname(partner, game.meta["owned"].has(partner)), _mname(rc2["to"], k2)])
+		if not uses.is_empty():
+			_text("재료로 쓰임", Vector2(44, yy + 14), 18, C_DIM)
+			yy += 40.0
+			for u in uses:
+				_text("+ " + u, Vector2(64, yy), 19, C_TEXT)
+				yy += 28.0
+	else:
+		_text("항목을 눌러 보세요", Vector2(44, py + 60), 24, C_DIM)
+		_text("등급: 일반 → 레어 → 희귀 → 에픽 → 전설 → 신화  (특별은 조합으로만)", Vector2(44, py + 110), 17, C_DIM)
+		var gl: Array = game.meta["ghosts"]
+		if not gl.is_empty():
+			var names: Array = gl.map(func(g): return game.d["monsters"][g["id"]]["name"])
+			_para("유령 보관소: " + ", ".join(names), Vector2(44, py + 160), 20, Color("9fd8ff"), 620, 28)
+
+func _draw_dex_heroes() -> void:
 	var hi: Array = game.d["hero_order"]
 	for i in hi.size():
 		var id2: String = hi[i]
-		var rc2 := Rect2(24 + (i % 4) * 172, 506 + (i / 4) * 134, 164, 126)
+		var rc2 := Rect2(24 + (i % 4) * 172, 160 + (i / 4) * 138, 164, 126)
 		var seen: bool = game.meta["seen"].has(id2)
 		_panel(rc2, C_PANEL, C_GOLD if dex_sel == id2 else Color(1, 1, 1, 0.1), 14, 3 if dex_sel == id2 else 2)
 		if seen:
@@ -858,29 +980,40 @@ func _draw_dex() -> void:
 			_ellipse(rc2.position + Vector2(82, 50), 24, 30, Color("2a2640"))
 			_text_c("?", rc2.position + Vector2(82, 50), 30, C_DIM)
 		_area("dexsel", rc2, id2)
-	var py := 790.0
+	var py := 460.0
 	_panel(Rect2(24, py, 672, 250), C_PANEL, Color(1, 1, 1, 0.1), 14, 2)
-	if dex_sel != "":
-		if game.d["monsters"].has(dex_sel) and game.meta["owned"].has(dex_sel):
-			var md: Dictionary = game.d["monsters"][dex_sel]
-			_text(md["name"], Vector2(44, py + 44), 30)
-			_chip(_ename(md["element"]), Rect2(180, py + 20, 80, 28), _ec(md["element"]).darkened(0.3))
-			_text("체력 %d  공격 %d  간격 %.1f초" % [md["hp"] * game.cfg["mon_mult"], md["atk"] * game.cfg["mon_mult"], md["cd"]], Vector2(44, py + 84), 20, C_DIM)
-			_para(md["desc"], Vector2(44, py + 124), 22, C_TEXT, 620, 30)
-		elif game.d["heroes"].has(dex_sel) and game.meta["seen"].has(dex_sel):
-			var hd: Dictionary = game.d["heroes"][dex_sel]
-			_text(hd["name"], Vector2(44, py + 44), 30)
-			_text("체력 %d  공격 %d  물리 저항 %d%%  마법 저항 %d%%" % [hd["hp"], hd["atk"], hd["phys_res"] * 100, hd["mag_res"] * 100], Vector2(44, py + 84), 20, C_DIM)
-			_para(hd["desc"], Vector2(44, py + 124), 22, C_TEXT, 620, 30)
-		else:
-			_text("아직 만나지 못했어요", Vector2(44, py + 60), 24, C_DIM)
+	if dex_sel != "" and game.d["heroes"].has(dex_sel) and game.meta["seen"].has(dex_sel):
+		var hd: Dictionary = game.d["heroes"][dex_sel]
+		_text(hd["name"], Vector2(44, py + 44), 30)
+		_text("체력 %d  공격 %d  물리 저항 %d%%  마법 저항 %d%%" % [hd["hp"], hd["atk"], hd["phys_res"] * 100, hd["mag_res"] * 100], Vector2(44, py + 84), 20, C_DIM)
+		_para(hd["desc"], Vector2(44, py + 124), 22, C_TEXT, 620, 30)
 	else:
-		_text("항목을 눌러 보세요", Vector2(44, py + 60), 24, C_DIM)
-		var gl: Array = game.meta["ghosts"]
-		if not gl.is_empty():
-			var names: Array = gl.map(func(g): return game.d["monsters"][g["id"]]["name"])
-			_para("유령 보관소: " + ", ".join(names), Vector2(44, py + 110), 20, Color("9fd8ff"), 620, 28)
-	_btn("back", Rect2(210, 1090, 300, 80), "돌아가기", true, Color("4a4468"), 30)
+		_text("항목을 눌러 보세요 (아직 만나지 못한 용사는 ?)", Vector2(44, py + 60), 22, C_DIM)
+
+func _draw_dex_recipes() -> void:
+	var rs: Array = game.d["recipes"]
+	_text("두 수하를 합치면 더 높은 등급이 돼요. 한 번 만들면 기록돼요.", Vector2(28, 168), 18, C_DIM)
+	for i in rs.size():
+		var rc: Dictionary = rs[i]
+		var row := Rect2(24, 186 + i * 74, 672, 68)
+		var done: bool = game.meta["recipes"].has(rc["to"])
+		_panel(row, C_PANEL, _rar_col(game.d["monsters"][rc["to"]]["rarity"]) if done else Color(1, 1, 1, 0.1), 12, 2)
+		var oa: bool = done or game.meta["owned"].has(rc["a"])
+		var ob: bool = done or game.meta["owned"].has(rc["b"])
+		var xs := [44.0, 226.0, 460.0]
+		var ids := [rc["a"], rc["b"], rc["to"]]
+		var shown := [oa, ob, done]
+		for j in 3:
+			if shown[j]:
+				_draw_monster(ids[j], Vector2(xs[j], row.position.y + 34), 44)
+				_text(game.d["monsters"][ids[j]]["name"], Vector2(xs[j] + 30, row.position.y + 40), 17, C_TEXT)
+			else:
+				_ellipse(Vector2(xs[j], row.position.y + 34), 18, 18, Color("2a2640"))
+				_text_c("?", Vector2(xs[j], row.position.y + 34), 22, C_DIM)
+		_text_c("+", Vector2(196, row.position.y + 34), 28, C_GOLD)
+		_text_c("→", Vector2(405, row.position.y + 34), 28, C_GOLD)
+		if done:
+			_text_c(Rules.rarity_name(game.d["monsters"][rc["to"]]["rarity"], game.cfg), Vector2(650, row.position.y + 34), 15, _rar_col(game.d["monsters"][rc["to"]]["rarity"]))
 
 func _draw_hud() -> void:
 	_text("웨이브 %d / %d" % [game.run["wave"], game.cfg["final_wave"]], Vector2(24, 46), 30)
@@ -916,8 +1049,17 @@ func _draw_room(r: int) -> void:
 
 func _draw_slot(r: int, s: int, room: Dictionary) -> void:
 	var rc := slot_rect(r, s)
-	_panel(rc, Color(0, 0, 0, 0.3), Color(1, 1, 1, 0.12), 12, 2)
 	var inst: Variant = room["slots"][s]
+	var rar_border := Color(1, 1, 1, 0.12)
+	if inst != null:
+		var ridx: int = Rules.rarity_idx(game.d["monsters"][inst["id"]]["rarity"], game.cfg)
+		if ridx > 0:
+			rar_border = _rar_col(game.d["monsters"][inst["id"]]["rarity"])
+			rar_border.a = 0.85
+	_panel(rc, Color(0, 0, 0, 0.3), rar_border, 12, 2)
+	var lv: int = room["slot_lv"][s]
+	for i in int(game.cfg["slot_lv_max"]):
+		draw_circle(rc.position + Vector2(10, 32 + i * 11), 3.5, C_GOLD if i < lv else Color(1, 1, 1, 0.15))
 	var is_drag_src: bool = not drag.is_empty() and drag["k"] == "mon" and drag["loc"] == game.loc_room(r, s) and (drag["pos"] - drag["start"]).length() > 14.0
 	if not drag.is_empty() and (drag["pos"] - drag["start"]).length() > 14.0:
 		if rc.has_point(drag["pos"]):
@@ -942,7 +1084,12 @@ func _draw_slot(r: int, s: int, room: Dictionary) -> void:
 		return
 	_draw_monster(inst["id"], rc.position + Vector2(43, 50), 66, 0.0, inst["ghost"])
 	_mon_labels(inst, room, rc)
+	if ph == Ph.PREP and _can_merge(game.loc_room(r, s)):
+		_panel(Rect2(rc.end.x - 26, rc.end.y - 44, 22, 20), C_GREEN, Color(0, 0, 0, 0.4), 6, 1)
+		_text_c("합", Vector2(rc.end.x - 15, rc.end.y - 34), 14, C_INK)
 	if sel.get("k", "") == "mon" and sel["loc"] == game.loc_room(r, s):
+		_panel(rc, Color(0, 0, 0, 0), C_GOLD, 12, 4)
+	elif sel.get("k", "") == "slot" and sel["loc"] == game.loc_room(r, s):
 		_panel(rc, Color(0, 0, 0, 0), C_GOLD, 12, 4)
 
 func _mon_labels(inst: Dictionary, room: Dictionary, rc: Rect2) -> void:
@@ -954,10 +1101,14 @@ func _mon_labels(inst: Dictionary, room: Dictionary, rc: Rect2) -> void:
 		_poly(PackedVector2Array([rc.position + Vector2(8, 18), rc.position + Vector2(18, 4), rc.position + Vector2(28, 18)]), C_GREEN, false)
 	elif m < 1.0:
 		_poly(PackedVector2Array([rc.position + Vector2(8, 4), rc.position + Vector2(18, 18), rc.position + Vector2(28, 4)]), C_RED, false)
-	if inst["gear"] != "":
-		_panel(Rect2(rc.end.x - 24, rc.position.y + 4, 20, 20), Color("3f6aa0"), C_GOLD, 5, 2)
+	for i in Rules.GEAR_SLOTS.size():
+		var gid: String = inst["gear"][Rules.GEAR_SLOTS[i]]
+		if gid != "":
+			_panel(Rect2(rc.end.x - 16, rc.position.y + 4 + i * 14, 11, 11), _rar_col(game.d["gear"][Rules.gear_base(gid)]["rarity"]).darkened(0.1), Color(0, 0, 0, 0.5), 3, 1)
+	if inst["star"] > 1:
+		_text("★".repeat(inst["star"]), rc.position + Vector2(30, 15), 13, C_GOLD)
 	if inst["ghost"]:
-		_text("유령", rc.position + Vector2(30, 14), 13, Color("9fd8ff"))
+		_text("유령", rc.position + Vector2(30, 29), 13, Color("9fd8ff"))
 
 func _draw_dungeon() -> void:
 	_draw_hud()
@@ -1052,16 +1203,27 @@ func _draw_bench_inv() -> void:
 		return
 	for i in game.run["bench"].size():
 		var rc := bench_rect(i)
-		_panel(rc, Color(0, 0, 0, 0.3), Color(1, 1, 1, 0.12), 12, 2)
 		var inst: Variant = game.run["bench"][i]
+		var bb := Color(1, 1, 1, 0.12)
+		if inst != null and Rules.rarity_idx(game.d["monsters"][inst["id"]]["rarity"], game.cfg) > 0:
+			bb = _rar_col(game.d["monsters"][inst["id"]]["rarity"])
+			bb.a = 0.85
+		_panel(rc, Color(0, 0, 0, 0.3), bb, 12, 2)
 		if inst == null:
 			_text_c("대기석", rc.get_center(), 18, C_DIM)
 			continue
 		var skip: bool = not drag.is_empty() and drag["k"] == "mon" and drag["loc"] == game.loc_bench(i)
 		if not skip:
 			_draw_monster(inst["id"], rc.position + Vector2(44, 40), 56, 0.0, inst["ghost"])
-			if inst["gear"] != "":
-				_panel(Rect2(rc.end.x - 20, rc.position.y + 4, 16, 16), Color("3f6aa0"), C_GOLD, 4, 2)
+			for gi in Rules.GEAR_SLOTS.size():
+				var bg: String = inst["gear"][Rules.GEAR_SLOTS[gi]]
+				if bg != "":
+					_panel(Rect2(rc.end.x - 15, rc.position.y + 4 + gi * 13, 10, 10), _rar_col(game.d["gear"][Rules.gear_base(bg)]["rarity"]).darkened(0.1), Color(0, 0, 0, 0.5), 3, 1)
+			if inst["star"] > 1:
+				_text("★".repeat(inst["star"]), rc.position + Vector2(6, 16), 13, C_GOLD)
+			if ph == Ph.PREP and _can_merge(game.loc_bench(i)):
+				_panel(Rect2(rc.position.x + 4, rc.end.y - 24, 22, 20), C_GREEN, Color(0, 0, 0, 0.4), 6, 1)
+				_text_c("합", Vector2(rc.position.x + 15, rc.end.y - 14), 14, C_INK)
 		if sel.get("k", "") == "mon" and sel["loc"] == game.loc_bench(i):
 			_panel(rc, Color(0, 0, 0, 0), C_GOLD, 12, 4)
 	_text("보관함", Vector2(352, BENCH_Y - 3), 16, C_DIM)
@@ -1085,48 +1247,97 @@ func _draw_info() -> void:
 	if k == "mon" and game.get_mon(sel["loc"]) != null:
 		var inst: Dictionary = game.get_mon(sel["loc"])
 		var md: Dictionary = game.d["monsters"][inst["id"]]
-		var room: Dictionary = game.run["rooms"][sel["loc"]["r"]] if sel["loc"]["k"] == "room" else {"el": "none", "slots": [inst]}
-		var st: Dictionary = Rules.stats(inst, room if room["el"] != "none" else {"el": md["element"], "slots": [inst]}, game.d)
-		_text(md["name"] + (" (유령)" if inst["ghost"] else ""), Vector2(x, y + 38), 28)
-		_chip(_ename(md["element"]), Rect2(x + 190, y + 14, 70, 28), _ec(md["element"]).darkened(0.3), 16)
+		var is_room: bool = sel["loc"]["k"] == "room"
+		var room: Dictionary = game.run["rooms"][sel["loc"]["r"]] if is_room else {"el": md["element"], "slots": [inst], "slot_lv": [0]}
+		var st: Dictionary = Rules.stats(inst, room, game.d)
+		_text(md["name"] + (" (유령)" if inst["ghost"] else ""), Vector2(x, y + 36), 27)
+		var nx: float = x + FONT.get_string_size(md["name"] + (" (유령)" if inst["ghost"] else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x + 12
+		_chip(Rules.rarity_name(md["rarity"], game.cfg), Rect2(nx, y + 12, 60, 26), _rar_col(md["rarity"]).darkened(0.35), 15)
+		_chip(_ename(md["element"]), Rect2(nx + 66, y + 12, 56, 26), _ec(md["element"]).darkened(0.3), 15)
+		if inst["star"] > 1:
+			_text("★".repeat(inst["star"]), Vector2(nx + 130, y + 34), 20, C_GOLD)
 		var dt := "마법" if st["dtype"] == "magic" else "물리"
-		_text("체력 %d  공격 %d (%s)  간격 %.1f초" % [st["hp"], round(st["atk"]), dt, st["cd"]], Vector2(x, y + 72), 20, C_DIM)
-		var yy := _para(md["desc"], Vector2(x, y + 104), 19, C_TEXT, 640, 26)
-		if inst["gear"] != "":
-			_text("장비: " + game.d["gear"][inst["gear"]]["name"] + " — " + game.d["gear"][inst["gear"]]["desc"], Vector2(x, yy + 4), 17, C_GOLD)
-		var bx := x
-		if inst["gear"] != "":
-			_btn("ungear", Rect2(bx, y + 176, 150, 44), "장비 해제", true, Color("4a4468"), 18)
-			bx += 160
-		if sel["loc"]["k"] == "room":
+		var extra := ""
+		if is_room:
+			var res: float = Rules.resonance_bonus(room, md["element"], game.d)
+			if res > 0:
+				extra += "  공명 +%d%%" % round(res * 100)
+			var slv: int = room["slot_lv"][sel["loc"]["s"]]
+			if slv > 0:
+				extra += "  칸 Lv%d" % slv
+		_text("체력 %d  공격 %d (%s)  간격 %.1f초%s" % [st["hp"], round(st["atk"]), dt, st["cd"], extra], Vector2(x, y + 64), 18, C_DIM)
+		_para(md["desc"], Vector2(x, y + 90), 17, C_TEXT, 640, 22)
+		# 장비 3슬롯
+		for gi in Rules.GEAR_SLOTS.size():
+			var sk: String = Rules.GEAR_SLOTS[gi]
+			var gid: String = inst["gear"][sk]
+			var grc := Rect2(x + gi * 218, y + 120, 210, 36)
+			if gid != "":
+				_btn("ungear", grc, "%s: %s" % [Rules.GEAR_SLOT_NAME[sk], game.item_name(gid)], true, _rar_col(game.d["gear"][Rules.gear_base(gid)]["rarity"]).darkened(0.55), 15, sk)
+			else:
+				_panel(grc, Color(0, 0, 0, 0.3), Color(1, 1, 1, 0.12), 10, 2)
+				_text_c("%s: 비어 있음" % Rules.GEAR_SLOT_NAME[sk], grc.get_center(), 15, C_DIM)
+		# 동작 버튼 (최대 4개)
+		var acts: Array = []
+		if is_room:
+			var sc: int = game.slot_up_cost(sel["loc"]["r"], sel["loc"]["s"])
+			acts.append({"id": "slotup", "label": ("칸 강화 (마석 %d)" % sc) if sc >= 0 else "칸 최대 강화", "on": sc >= 0 and game.run["mana"] >= sc, "col": C_BTN, "arg": {"r": sel["loc"]["r"], "s": sel["loc"]["s"]}})
+		if game.can_star_merge(sel["loc"]):
+			acts.append({"id": "starup", "label": "★%d 합치기 (3/3)" % (inst["star"] + 1), "on": true, "col": Color("3f9a62"), "arg": null})
+		for opt in game.recipe_options(sel["loc"]):
+			acts.append({"id": "combine", "label": "조합→" + game.d["monsters"][opt["to"]]["name"], "on": true, "col": Color("b0862a"), "arg": opt})
+		if is_room:
 			for t in [sel["loc"]["s"] - 1, sel["loc"]["s"] + 1]:
 				var other: Dictionary = game.loc_room(sel["loc"]["r"], t)
 				if game.can_devour(sel["loc"], other):
 					var prey: Dictionary = game.get_mon(other)
-					_btn("devour", Rect2(bx, y + 176, 200, 44), "삼키기: " + game.d["monsters"][prey["id"]]["name"], true, Color("3f9a62"), 18, [sel["loc"], other])
-					bx += 210
+					acts.append({"id": "devour", "label": "삼키기: " + game.d["monsters"][prey["id"]]["name"], "on": true, "col": Color("3f9a62"), "arg": [sel["loc"], other]})
+		var bx := x
+		for i in mini(acts.size(), 4):
+			var ac: Dictionary = acts[i]
+			_btn(ac["id"], Rect2(bx, y + 176, 160, 44), ac["label"], ac["on"], ac["col"], 16, ac["arg"])
+			bx += 168
+	elif k == "slot" and sel["loc"]["k"] == "room":
+		var sr: int = sel["loc"]["r"]
+		var ss: int = sel["loc"]["s"]
+		var slv2: int = game.run["rooms"][sr]["slot_lv"][ss]
+		_text("%d방 %d번 칸  (강화 Lv%d)" % [sr + 1, ss + 1, slv2], Vector2(x, y + 40), 28)
+		_text("이 칸에 있는 몬스터의 체력·공격 +%d%% (레벨당 +%d%%)" % [round(slv2 * game.cfg["slot_up_gain"] * 100), round(game.cfg["slot_up_gain"] * 100)], Vector2(x, y + 78), 19, C_DIM)
+		_text("강화는 칸에 남아요. 몬스터를 옮겨도 칸 레벨은 그대로예요.", Vector2(x, y + 108), 17, C_DIM)
+		var sc2: int = game.slot_up_cost(sr, ss)
+		_btn("slotup", Rect2(x, y + 140, 260, 50), ("칸 강화 (마석 %d)" % sc2) if sc2 >= 0 else "최대 강화", sc2 >= 0 and game.run["mana"] >= sc2, C_BTN, 20, {"r": sr, "s": ss})
 	elif k == "room":
 		var r: int = sel["r"]
 		var room2: Dictionary = game.run["rooms"][r]
 		_text("%d방  (%s 속성)" % [r + 1, _ename(room2["el"])], Vector2(x, y + 38), 28)
-		_text("같은 속성 몬스터 +%d%%, 상극(%s) -%d%%" % [(game.cfg["element_same"] - 1) * 100, _ename(game.cfg["elements"][room2["el"]]["opp"]), (1 - game.cfg["element_opp"]) * 100], Vector2(x, y + 72), 19, C_DIM)
+		_text("같은 속성 몬스터 +%d%%, 상극(%s) -%d%%" % [(game.cfg["element_same"] - 1) * 100, _ename(game.cfg["elements"][room2["el"]]["opp"]), (1 - game.cfg["element_opp"]) * 100], Vector2(x, y + 68), 18, C_DIM)
+		var rn: int = Rules.same_el_count(room2, game.d)
+		_text("속성 공명: 같은 속성 %d마리 → 추가 +%d%%" % [rn, round(minf(maxi(0, rn - 1) * game.cfg["resonance_per"], game.cfg["resonance_max"]) * 100)], Vector2(x, y + 94), 18, C_GREEN if rn >= 2 else C_DIM)
 		if room2["trap"] != "":
-			_text("함정: " + game.d["traps"][room2["trap"]]["name"] + " — " + game.d["traps"][room2["trap"]]["desc"], Vector2(x, y + 104), 18, C_GOLD)
+			_text("함정: " + game.d["traps"][room2["trap"]]["name"] + " — " + game.d["traps"][room2["trap"]]["desc"], Vector2(x, y + 120), 17, C_GOLD)
 		else:
-			_text("함정: 없음 (보관함의 함정을 이 방에 끌어놓으세요)", Vector2(x, y + 104), 18, C_DIM)
+			_text("함정: 없음 (보관함의 함정을 이 방에 끌어놓으세요)", Vector2(x, y + 120), 17, C_DIM)
 		var c1: int = game.slot_cost(r)
-		_btn("slot+", Rect2(x, y + 130, 200, 46), ("칸 +1 (마석 %d)" % c1) if c1 >= 0 else "칸 최대", c1 >= 0 and game.run["mana"] >= c1, C_BTN, 19, r)
-		_btn("elem", Rect2(x + 210, y + 130, 220, 46), "속성 변경 (마석 %d)" % game.cfg["element_cost"], game.run["mana"] >= game.cfg["element_cost"], C_BTN, 19, r)
+		_btn("slot+", Rect2(x, y + 140, 200, 46), ("칸 +1 (마석 %d)" % c1) if c1 >= 0 else "칸 최대", c1 >= 0 and game.run["mana"] >= c1, C_BTN, 19, r)
+		_btn("elem", Rect2(x + 210, y + 140, 220, 46), "속성 변경 (마석 %d)" % game.cfg["element_cost"], game.run["mana"] >= game.cfg["element_cost"], C_BTN, 19, r)
 		if room2["trap"] != "":
-			_btn("untrap", Rect2(x + 440, y + 130, 200, 46), "함정 회수", true, Color("4a4468"), 19, r)
+			_btn("untrap", Rect2(x + 440, y + 140, 200, 46), "함정 회수", true, Color("4a4468"), 19, r)
 	elif k == "inv" and game.run["inv"][sel["i"]] != "":
 		var id: String = game.run["inv"][sel["i"]]
 		var nm: String = game.item_name(id)
-		var ds: String = game.d["gear"][id]["desc"] if game.d["gear"].has(id) else game.d["traps"][id]["desc"]
+		var base := Rules.gear_base(id)
+		var is_gear: bool = game.d["gear"].has(base)
+		var ds: String = game.d["gear"][base]["desc"] if is_gear else game.d["traps"][base]["desc"]
 		_text(nm, Vector2(x, y + 40), 28)
-		_para(ds, Vector2(x, y + 80), 21, C_TEXT, 640, 28)
-		var hint := "몬스터에게 끌어놓거나, 선택한 채 몬스터를 탭하세요" if game.d["gear"].has(id) else "방의 빈 곳에 끌어놓으세요"
-		_text(hint, Vector2(x, y + 150), 18, C_GOLD)
+		if is_gear:
+			var gd: Dictionary = game.d["gear"][base]
+			_chip(Rules.rarity_name(gd["rarity"], game.cfg), Rect2(x + 250, y + 16, 60, 26), _rar_col(gd["rarity"]).darkened(0.35), 15)
+			_chip(Rules.GEAR_SLOT_NAME[gd["slot"]], Rect2(x + 316, y + 16, 66, 26), Color("4a4468"), 15)
+			if game.d["gear_set"].has(base):
+				_text("세트: " + game.d["sets"][game.d["gear_set"][base]]["name"] + " (2개 +10%, 3개 +25%)", Vector2(x, y + 120), 17, C_GREEN)
+		_para(ds + ("  (+%d 강화: 효과 ×%.2f)" % [Rules.gear_plus(id), 1.0 + game.cfg["gear_plus_gain"] * Rules.gear_plus(id)] if Rules.gear_plus(id) > 0 else ""), Vector2(x, y + 76), 20, C_TEXT, 640, 26)
+		var hint := "몬스터에게 끌어놓기. 같은 장비 위로 끌면 합쳐져 강화돼요" if is_gear else "방의 빈 곳에 끌어놓으세요"
+		_text(hint, Vector2(x, y + 160), 17, C_GOLD)
 	else:
 		_text("웨이브 %d 예고" % game.run["wave"], Vector2(x, y + 38), 28)
 		var names: Array = []
@@ -1134,7 +1345,7 @@ func _draw_info() -> void:
 			names.append("%s×%d" % [game.d["heroes"][e[0]]["name"], int(e[1])])
 		_text(" ".join(names), Vector2(x, y + 76), 22, C_TEXT)
 		_para(Rules.wave_hint(game.run["wave"], game.d), Vector2(x, y + 112), 19, C_GOLD, 640, 26)
-		_text("몬스터/방/아이템을 탭하면 자세히 보여요. 끌어서 옮기세요.", Vector2(x, y + 200), 16, C_DIM)
+		_text("몬스터/방/칸/아이템을 탭하면 자세히 보여요. 끌어서 옮기세요.", Vector2(x, y + 200), 16, C_DIM)
 
 func _draw_loot() -> void:
 	_modal = true
@@ -1160,7 +1371,7 @@ func _draw_loot() -> void:
 			"egg":
 				var md: Dictionary = game.d["monsters"][o["id"]]
 				title = "알: " + md["name"]
-				desc = "%s 속성. %s" % [_ename(md["element"]), md["desc"]]
+				desc = "%s · %s 속성. %s" % [Rules.rarity_name(md["rarity"], game.cfg), _ename(md["element"]), md["desc"]]
 				col = _ec(md["element"]).darkened(0.3)
 			"gear":
 				title = game.d["gear"][o["id"]]["name"]

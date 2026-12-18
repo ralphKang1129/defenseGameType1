@@ -72,7 +72,7 @@ func _init() -> void:
 	g.run["inv"][0] = "gear_sword"
 	await frames(2)
 	drag_to(view.inv_rect(0).get_center(), view.slot_rect(2, 1).get_center())
-	check(g.run["rooms"][2]["slots"][1]["gear"] == "gear_sword" and g.run["inv"][0] == "", "보관함 장비를 몬스터에게 끌어서 착용")
+	check(g.run["rooms"][2]["slots"][1]["gear"]["weapon"] == "gear_sword" and g.run["inv"][0] == "", "보관함 장비를 몬스터에게 끌어서 착용")
 	# 장비 착용(탭 후 탭)
 	g.run["inv"][1] = "gear_shield"
 	g.add_monster(Rules.new_inst("mon_bat", 900))
@@ -80,7 +80,59 @@ func _init() -> void:
 	tap(view.inv_rect(1).get_center())
 	tap(view.slot_rect(0, 0).get_center())
 	var bat_eq: Variant = g.run["rooms"][0]["slots"][0]
-	check(bat_eq != null and bat_eq["gear"] == "gear_shield", "장비 선택 후 몬스터 탭으로 착용")
+	check(bat_eq != null and bat_eq["gear"]["armor"] == "gear_shield", "장비 선택 후 몬스터 탭으로 착용")
+	# 보관함 장비끼리 끌어서 합치기
+	g.run["inv"][0] = "gear_helm"
+	g.run["inv"][1] = "gear_helm"
+	await frames(2)
+	drag_to(view.inv_rect(0).get_center(), view.inv_rect(1).get_center())
+	check(g.run["inv"][1] == "gear_helm+1" and g.run["inv"][0] == "", "같은 장비를 끌어서 합쳐 +1")
+	g.run["inv"][1] = ""
+	# ★업 버튼
+	for i in 2:
+		g.add_monster(Rules.new_inst("mon_bat", 950 + i))
+	await frames(2)
+	tap(view.slot_rect(0, 0).get_center())
+	await frames(2)
+	check(view.sel.get("k", "") == "mon" and tap_btn("starup"), "박쥐 3마리 → ★업 버튼")
+	await frames(2)
+	var stars := 0
+	for l in g.all_locs():
+		var bm: Variant = g.get_mon(l)
+		if bm != null and bm["id"] == "mon_bat" and bm["star"] == 2:
+			stars += 1
+	check(stars == 1, "★2 박쥐 한 마리가 생김")
+	# 조합 버튼 (말랑이 + 불꽃도깨비)
+	g.add_monster(Rules.new_inst("mon_slime", 960))
+	g.add_monster(Rules.new_inst("mon_flame", 961))
+	await frames(2)
+	var slime_loc: Dictionary = {}
+	for l in g.all_locs():
+		var sm: Variant = g.get_mon(l)
+		if sm != null and sm["id"] == "mon_slime" and l["k"] == "room":
+			slime_loc = l
+	if slime_loc.is_empty():
+		for l in g.all_locs():
+			var sm2: Variant = g.get_mon(l)
+			if sm2 != null and sm2["id"] == "mon_slime":
+				slime_loc = l
+	var sel_pos: Vector2 = view.slot_rect(slime_loc["r"], slime_loc["s"]).get_center() if slime_loc["k"] == "room" else view.bench_rect(slime_loc["s"]).get_center()
+	tap(sel_pos)
+	await frames(2)
+	check(tap_btn("combine"), "말랑이 선택 → 조합 버튼")
+	await frames(2)
+	check(g.meta["owned"].has("mon_magmaslime"), "용암말랑이 조합 성공 (도감 등록)")
+	# 칸 강화 (빈 칸 탭)
+	g.run["mana"] = 10
+	var empty_loc: Dictionary = {}
+	for s2 in g.run["rooms"][3]["slots"].size():
+		if g.run["rooms"][3]["slots"][s2] == null:
+			empty_loc = g.loc_room(3, s2)
+			break
+	if not empty_loc.is_empty():
+		tap(view.slot_rect(3, empty_loc["s"]).get_center())
+		await frames(2)
+		check(view.sel.get("k", "") == "slot" and tap_btn("slotup") and g.run["rooms"][3]["slot_lv"][empty_loc["s"]] == 1, "빈 칸 탭 → 칸 강화")
 	# 함정 설치(끌어서)
 	g.run["inv"][2] = "trap_spike"
 	await frames(2)
@@ -168,6 +220,10 @@ func _init() -> void:
 		view.ph = view.Ph.TITLE
 	await frames(2)
 	check(tap_btn("dex") and view.ph == view.Ph.DEX, "도감 열기")
+	await frames(2)
+	check(tap_btn("dextab", 2) and view.dex_tab == 2, "도감 조합 탭")
+	await frames(2)
+	check(tap_btn("dextab", 1) and tap_btn("dextab", 0), "도감 탭 전환")
 	await frames(2)
 	check(tap_btn("back") and view.ph == view.Ph.TITLE, "도감에서 돌아오기")
 	print(("\n전체 통과" if fails == 0 else "\n실패 %d건" % fails))

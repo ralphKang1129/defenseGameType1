@@ -20,7 +20,9 @@
   },
   "gear": [
    "gear_sword",
-   "gear_shield"
+   "gear_shield",
+   "gear_helm",
+   "gear_fang"
   ]
  },
  {
@@ -43,7 +45,9 @@
    "mana": 4
   },
   "gear": [
-   "gear_book"
+   "gear_book",
+   "gear_staff",
+   "gear_charm"
   ]
  },
  {
@@ -66,7 +70,9 @@
    "mana": 4
   },
   "gear": [
-   "gear_boots"
+   "gear_boots",
+   "gear_cloak",
+   "gear_ring"
   ]
  },
  {
@@ -89,7 +95,9 @@
    "mana": 3
   },
   "gear": [
-   "gear_holy"
+   "gear_holy",
+   "gear_charm",
+   "gear_staff"
   ]
  },
  {
@@ -113,7 +121,9 @@
   },
   "gear": [
    "gear_boots",
-   "gear_sword"
+   "gear_sword",
+   "gear_fang",
+   "gear_ring"
   ]
  },
  {
@@ -137,7 +147,9 @@
   },
   "gear": [
    "gear_shield",
-   "gear_holy"
+   "gear_holy",
+   "gear_helm",
+   "gear_crown"
   ]
  },
  {

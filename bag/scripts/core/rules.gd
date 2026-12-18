@@ -1,8 +1,43 @@
 extends RefCounted
-# 몬스터 능력치 계산 등 순수 규칙. 방(room)은 {el, slots:[inst|null...], trap}.
+# 몬스터 능력치 계산 등 순수 규칙. 방(room)은 {el, slots:[inst|null...], slot_lv:[...], trap}.
+
+const GEAR_SLOTS := ["weapon", "armor", "acc"]
+const GEAR_SLOT_NAME := {"weapon": "무기", "armor": "방어", "acc": "장신구"}
 
 static func new_inst(id: String, uid: int) -> Dictionary:
-	return {"uid": uid, "id": id, "hb": 0.0, "ab": 0.0, "kills": 0, "dealt": 0.0, "gear": "", "ghost": false, "glvl": 0}
+	return {"uid": uid, "id": id, "star": 1, "hb": 0.0, "ab": 0.0, "kills": 0, "dealt": 0.0,
+		"gear": {"weapon": "", "armor": "", "acc": ""}, "ghost": false, "glvl": 0}
+
+# ---------- 장비 id ("gear_sword" 또는 강화된 "gear_sword+2") ----------
+static func gear_base(id: String) -> String:
+	return id.split("+")[0]
+
+static func gear_plus(id: String) -> int:
+	var p := id.split("+")
+	return int(p[1]) if p.size() > 1 else 0
+
+static func gear_id(base: String, plus: int) -> String:
+	return base if plus <= 0 else "%s+%d" % [base, plus]
+
+static func gear_list(inst: Dictionary) -> Array:
+	var out: Array = []
+	for k in GEAR_SLOTS:
+		if inst["gear"][k] != "":
+			out.append(inst["gear"][k])
+	return out
+
+# ---------- 등급 ----------
+static func rarity_idx(rid: String, cfg: Dictionary) -> int:
+	for i in cfg["rarities"].size():
+		if cfg["rarities"][i]["id"] == rid:
+			return i
+	return 0
+
+static func rarity_name(rid: String, cfg: Dictionary) -> String:
+	return cfg["rarities"][rarity_idx(rid, cfg)]["name"]
+
+static func rarity_color(rid: String, cfg: Dictionary) -> Color:
+	return Color(cfg["rarities"][rarity_idx(rid, cfg)]["color"])
 
 static func monsters_in(room: Dictionary) -> Array:
 	var out: Array = []
@@ -31,24 +66,70 @@ static func has_partner(id: String, others: Array, sym: Array) -> bool:
 					return true
 	return false
 
-# 한 몬스터의 실제 전투 능력치 (방 속성, 무리, 공생, 장비, 유령 반영)
+# 방 안에서 방 속성과 같은 속성인 몬스터 수 (속성 공명)
+static func same_el_count(room: Dictionary, d: Dictionary) -> int:
+	var n := 0
+	for o in monsters_in(room):
+		if d["monsters"][o["id"]]["element"] == room["el"]:
+			n += 1
+	return n
+
+static func resonance_bonus(room: Dictionary, mon_el: String, d: Dictionary) -> float:
+	if mon_el != room["el"]:
+		return 0.0
+	var n := same_el_count(room, d)
+	var cfg: Dictionary = d["cfg"]
+	return minf(maxi(0, n - 1) * cfg["resonance_per"], cfg["resonance_max"])
+
+static func slot_level(room: Dictionary, inst: Dictionary) -> int:
+	var lv: Array = room.get("slot_lv", [])
+	for i in room["slots"].size():
+		var o: Variant = room["slots"][i]
+		if o != null and o["uid"] == inst["uid"]:
+			return int(lv[i]) if i < lv.size() else 0
+	return 0
+
+# 장비 세트 보너스 배율 (몬스터가 낀 세트 조각 수 기준)
+static func set_bonus(inst: Dictionary, d: Dictionary) -> float:
+	var cnt := {}
+	for gid in gear_list(inst):
+		var sid: String = d["gear_set"].get(gear_base(gid), "")
+		if sid != "":
+			cnt[sid] = cnt.get(sid, 0) + 1
+	var b := 0.0
+	for sid in cnt:
+		for k in d["cfg"]["set_bonus"]:
+			if cnt[sid] >= int(k):
+				b = maxf(b, d["cfg"]["set_bonus"][k])
+	return b
+
+# 한 몬스터의 실제 전투 능력치 (방 속성, 공명, 무리, 공생, 장비, ★, 칸 강화, 유령 반영)
 static func stats(inst: Dictionary, room: Dictionary, d: Dictionary) -> Dictionary:
 	var cfg: Dictionary = d["cfg"]
 	var md: Dictionary = d["monsters"][inst["id"]]
-	var hp: float = md["hp"] + inst["hb"]
-	var atk: float = md["atk"] + inst["ab"]
+	var sm: float = pow(cfg["star_mult"], int(inst.get("star", 1)) - 1)
+	var hp: float = md["hp"] * sm + inst["hb"]
+	var atk: float = md["atk"] * sm + inst["ab"]
 	var cd: float = md["cd"]
 	var dtype: String = md["dtype"]
 	var regen := 0.0
-	if inst["gear"] != "":
-		var g: Dictionary = d["gear"][inst["gear"]]
-		hp += g.get("hp", 0)
-		atk += g.get("atk", 0)
-		cd *= g.get("cd_mult", 1.0)
+	for gid in gear_list(inst):
+		var g: Dictionary = d["gear"][gear_base(gid)]
+		var pm: float = 1.0 + cfg["gear_plus_gain"] * gear_plus(gid)
+		hp += g.get("hp", 0) * pm
+		atk += g.get("atk", 0) * pm
+		cd *= 1.0 - (1.0 - g.get("cd_mult", 1.0)) * pm
 		dtype = g.get("dtype", dtype)
-		regen = g.get("regen", 0.0)
-	var mh := element_mult(md["element"], room["el"], cfg)
+		regen += g.get("regen", 0.0) * pm
+	var sb := set_bonus(inst, d)
+	var mh := element_mult(md["element"], room["el"], cfg) * (1.0 + sb)
 	var ma := mh
+	var res := resonance_bonus(room, md["element"], d)
+	mh *= 1.0 + res
+	ma *= 1.0 + res
+	var lvb: float = 1.0 + cfg["slot_up_gain"] * slot_level(room, inst)
+	mh *= lvb
+	ma *= lvb
 	var mates := monsters_in(room)
 	var others: Array = mates.filter(func(o): return o["uid"] != inst["uid"])
 	if md["trait"] == "pack":

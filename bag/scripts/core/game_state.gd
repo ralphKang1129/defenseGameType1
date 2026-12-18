@@ -5,7 +5,7 @@ const Loader := preload("res://scripts/core/data_loader.gd")
 const Rules := preload("res://scripts/core/rules.gd")
 const Store := preload("res://scripts/core/save_store.gd")
 const Sim := preload("res://scripts/core/sim.gd")
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 
 var d: Dictionary
 var cfg: Dictionary
@@ -21,7 +21,7 @@ func _init(use_save_: bool = true) -> void:
 	_default_meta()
 	if use_save:
 		var s := Store.load_data()
-		if s.get("ver", 0) == SAVE_VERSION:
+		if s.get("ver", 0) >= 1:  # v1 저장도 그대로 이어받는다 (새 항목은 기본값)
 			for k in meta:
 				if s.has(k):
 					meta[k] = s[k]
@@ -29,7 +29,7 @@ func _init(use_save_: bool = true) -> void:
 
 func _default_meta() -> void:
 	meta = {"ver": SAVE_VERSION, "best": 0, "clears": 0, "runs": 0, "owned": [], "seen": [], "ghosts": [],
-		"tutorial": false, "overlord": "overlord_pip"}
+		"tutorial": false, "overlord": "overlord_pip", "recipes": []}
 
 func save() -> void:
 	if use_save:
@@ -51,7 +51,8 @@ func starter_pool() -> Array:
 	for id in cfg["starter_default"]:
 		pool.append(id)
 	for id in meta["owned"]:
-		if not pool.has(id):
+		# 시작 알로는 희귀 이하만 (상위 등급은 조합으로만 얻는다)
+		if not pool.has(id) and Rules.rarity_idx(d["monsters"][id]["rarity"], cfg) <= 2:
 			pool.append(id)
 	return pool
 
@@ -90,9 +91,11 @@ func new_run(overlord: String, starter: Dictionary) -> void:
 	var rooms: Array = []
 	for r in int(cfg["rooms"]):
 		var slots: Array = []
+		var lvs: Array = []
 		for s in int(cfg["base_slots"]):
 			slots.append(null)
-		rooms.append({"el": els[r % els.size()], "slots": slots, "trap": ""})
+			lvs.append(0)
+		rooms.append({"el": els[r % els.size()], "slots": slots, "slot_lv": lvs, "trap": ""})
 	var bench: Array = []
 	for i in int(cfg["bench"]):
 		bench.append(null)
@@ -178,21 +181,45 @@ func sell(loc: Dictionary) -> int:
 	var m: Variant = get_mon(loc)
 	if m == null:
 		return 0
-	if m["gear"] != "":
-		inv_add(m["gear"])
+	_return_gear(m)
 	set_mon(loc, null)
 	run["mana"] += int(cfg["sell_mana"])
 	return int(cfg["sell_mana"])
 
+func _return_gear(m: Dictionary) -> void:
+	for gid in Rules.gear_list(m):
+		if not inv_add(gid):
+			run["mana"] += 1
+	for k in Rules.GEAR_SLOTS:
+		m["gear"][k] = ""
+
 func equip(inv_i: int, loc: Dictionary) -> String:
 	var id: String = run["inv"][inv_i]
 	var m: Variant = get_mon(loc)
-	if id == "" or m == null or not d["gear"].has(id):
+	if id == "" or m == null or not d["gear"].has(Rules.gear_base(id)):
 		return "장비는 몬스터에게 끌어서 주세요"
-	var old: String = m["gear"]
-	m["gear"] = id
+	var slot: String = d["gear"][Rules.gear_base(id)]["slot"]
+	var old: String = m["gear"][slot]
+	# 같은 장비(같은 강화)를 겹쳐 끼면 한 단계 강화된다
+	if old == id and Rules.gear_plus(id) < int(cfg["gear_plus_max"]):
+		m["gear"][slot] = Rules.gear_id(Rules.gear_base(id), Rules.gear_plus(id) + 1)
+		run["inv"][inv_i] = ""
+		return ""
+	m["gear"][slot] = id
 	run["inv"][inv_i] = old
 	return ""
+
+# 보관함 안에서 같은 장비 둘을 합쳐 +1 강화
+func merge_gear(i: int, j: int) -> String:
+	var a: String = run["inv"][i]
+	var b: String = run["inv"][j]
+	if i == j or a == "" or a != b or not d["gear"].has(Rules.gear_base(a)):
+		return "같은 장비끼리만 합칠 수 있어요"
+	if Rules.gear_plus(a) >= int(cfg["gear_plus_max"]):
+		return "이미 최대 강화예요"
+	run["inv"][j] = Rules.gear_id(Rules.gear_base(a), Rules.gear_plus(a) + 1)
+	run["inv"][i] = ""
+	return "%s 강화!" % item_name(run["inv"][j])
 
 func set_trap(inv_i: int, r: int) -> String:
 	var id: String = run["inv"][inv_i]
@@ -208,12 +235,12 @@ func remove_trap(r: int) -> void:
 	if t != "" and inv_add(t):
 		run["rooms"][r]["trap"] = ""
 
-func unequip(loc: Dictionary) -> bool:
+func unequip(loc: Dictionary, slot: String) -> bool:
 	var m: Variant = get_mon(loc)
-	if m == null or m["gear"] == "":
+	if m == null or m["gear"][slot] == "":
 		return false
-	if inv_add(m["gear"]):
-		m["gear"] = ""
+	if inv_add(m["gear"][slot]):
+		m["gear"][slot] = ""
 		return true
 	return false
 
@@ -231,7 +258,121 @@ func expand_slot(r: int) -> String:
 		return "마석이 부족해요"
 	run["mana"] -= c
 	run["rooms"][r]["slots"].append(null)
+	run["rooms"][r]["slot_lv"].append(0)
 	return ""
+
+# ---------- 칸 강화 ----------
+func slot_up_cost(r: int, s: int) -> int:
+	var lv: int = run["rooms"][r]["slot_lv"][s]
+	if lv >= int(cfg["slot_lv_max"]):
+		return -1
+	return int(cfg["slot_up_cost"][lv])
+
+func upgrade_slot(r: int, s: int) -> String:
+	var c := slot_up_cost(r, s)
+	if c < 0:
+		return "이미 최대 강화예요"
+	if run["mana"] < c:
+		return "마석이 부족해요"
+	run["mana"] -= c
+	run["rooms"][r]["slot_lv"][s] += 1
+	return "%d방 %d번 칸 강화 Lv%d" % [r + 1, s + 1, run["rooms"][r]["slot_lv"][s]]
+
+# ---------- 합치기 (★업 / 조합) ----------
+func all_locs() -> Array:
+	var out: Array = []
+	for r in run["rooms"].size():
+		for s in run["rooms"][r]["slots"].size():
+			out.append(loc_room(r, s))
+	for i in run["bench"].size():
+		out.append(loc_bench(i))
+	return out
+
+func _same_loc(a: Dictionary, b: Dictionary) -> bool:
+	return a["k"] == b["k"] and a["s"] == b["s"] and a.get("r", -1) == b.get("r", -1)
+
+# 같은 종, 같은 ★의 다른 몬스터 위치 (대기석 우선)
+func star_partners(loc: Dictionary) -> Array:
+	var m: Variant = get_mon(loc)
+	if m == null or m["ghost"] or m["star"] >= int(cfg["star_max"]):
+		return []
+	var bench: Array = []
+	var rooms_: Array = []
+	for l in all_locs():
+		var o: Variant = get_mon(l)
+		if o == null or _same_loc(l, loc) or o["ghost"] or o["id"] != m["id"] or o["star"] != m["star"]:
+			continue
+		if l["k"] == "bench":
+			bench.append(l)
+		else:
+			rooms_.append(l)
+	return (bench + rooms_).slice(0, 2)
+
+func can_star_merge(loc: Dictionary) -> bool:
+	return star_partners(loc).size() >= 2
+
+func star_merge(loc: Dictionary) -> String:
+	var ps := star_partners(loc)
+	if ps.size() < 2:
+		return "같은 몬스터가 3마리 필요해요"
+	var m: Dictionary = get_mon(loc)
+	var hb: float = m["hb"]
+	var ab: float = m["ab"]
+	for l in ps:
+		var o: Dictionary = get_mon(l)
+		hb += o["hb"]
+		ab += o["ab"]
+		m["kills"] += o["kills"]
+		m["dealt"] += o["dealt"]
+		_return_gear(o)
+		set_mon(l, null)
+	m["hb"] = hb * cfg["merge_inherit"]
+	m["ab"] = ab * cfg["merge_inherit"]
+	m["star"] += 1
+	return "%s ★%d 으로 강해졌다!" % [d["monsters"][m["id"]]["name"], m["star"]]
+
+# 이 몬스터가 재료인 조합 중, 짝이 있는 것들 [{to, partner}]
+func recipe_options(loc: Dictionary) -> Array:
+	var m: Variant = get_mon(loc)
+	var out: Array = []
+	if m == null or m["ghost"]:
+		return out
+	for rc in d["recipes"]:
+		var partner_id := ""
+		if rc["a"] == m["id"]:
+			partner_id = rc["b"]
+		elif rc["b"] == m["id"]:
+			partner_id = rc["a"]
+		if partner_id == "":
+			continue
+		for l in all_locs():
+			var o: Variant = get_mon(l)
+			if o != null and not _same_loc(l, loc) and not o["ghost"] and o["id"] == partner_id:
+				out.append({"to": rc["to"], "partner": l})
+				break
+	return out
+
+func combine(loc: Dictionary, opt: Dictionary) -> String:
+	var m: Variant = get_mon(loc)
+	var o: Variant = get_mon(opt["partner"])
+	if m == null or o == null:
+		return "조합할 수 없어요"
+	var inst := Rules.new_inst(opt["to"], _uid())
+	inst["hb"] = (m["hb"] + o["hb"]) * cfg["combine_inherit"]
+	inst["ab"] = (m["ab"] + o["ab"]) * cfg["combine_inherit"]
+	inst["kills"] = m["kills"] + o["kills"]
+	inst["dealt"] = m["dealt"] + o["dealt"]
+	var n1: String = d["monsters"][m["id"]]["name"]
+	var n2: String = d["monsters"][o["id"]]["name"]
+	_return_gear(m)
+	_return_gear(o)
+	set_mon(opt["partner"], null)
+	set_mon(loc, inst)
+	_own(opt["to"])
+	if not meta["recipes"].has(opt["to"]):
+		meta["recipes"].append(opt["to"])
+	save()
+	return "%s + %s → %s 조합 성공!" % [n1, n2, d["monsters"][opt["to"]]["name"]]
 
 func change_element(r: int) -> String:
 	var c := int(cfg["element_cost"])
@@ -261,8 +402,7 @@ func devour(pred: Dictionary, prey: Dictionary) -> String:
 	var bd: Dictionary = d["monsters"][b["id"]]
 	a["hb"] += (bd["hp"] + b["hb"]) * gain
 	a["ab"] += (bd["atk"] + b["ab"]) * gain
-	if b["gear"] != "":
-		inv_add(b["gear"])
+	_return_gear(b)
 	set_mon(prey, null)
 	return "%s이(가) %s을(를) 삼켰다!" % [d["monsters"][a["id"]]["name"], bd["name"]]
 
@@ -357,11 +497,15 @@ func loot_count() -> int:
 	var n: int = int(cfg["loot_choices"])
 	if overlord_passive() == "early_loot" and run["wave"] <= 3:
 		n += 1
+	var extra := 0
 	for room in run["rooms"]:
 		for m in Rules.monsters_in(room):
-			if d["monsters"][m["id"]]["trait"] == "loot":
-				return n + 1
-	return n
+			var tr: String = d["monsters"][m["id"]]["trait"]
+			if tr == "loot2":
+				extra = maxi(extra, 2)
+			elif tr == "loot":
+				extra = maxi(extra, 1)
+	return n + extra
 
 func _weighted(w: Dictionary) -> String:
 	var total := 0.0
@@ -377,7 +521,19 @@ func _weighted(w: Dictionary) -> String:
 func _roll_egg(wave: int) -> String:
 	var w := {}
 	for id in d["monster_order"]:
-		w[id] = 3.0 if d["monsters"][id]["tier"] == 1 else 1.0 + 0.25 * wave
+		match d["monsters"][id]["rarity"]:
+			"normal": w[id] = 3.0
+			"rare": w[id] = 1.0 + 0.25 * wave
+			"unique":
+				if wave >= 5:
+					w[id] = 0.3 * (wave - 4)
+	return _weighted(w)
+
+# 장비는 등급이 높을수록 드물게 나온다
+func _pick_gear(list: Array) -> String:
+	var w := {}
+	for gid in list:
+		w[gid] = [1.0, 0.7, 0.45, 0.25, 0.12][mini(Rules.rarity_idx(d["gear"][gid]["rarity"], cfg), 4)]
 	return _weighted(w)
 
 func roll_loot(killed: Array, wave: int) -> Array:
@@ -403,7 +559,7 @@ func roll_loot(killed: Array, wave: int) -> Array:
 					w[k] = hd2["loot"][k]
 			match _weighted(w):
 				"egg": opt = {"t": "egg", "id": _roll_egg(wave), "from": from}
-				"gear": opt = {"t": "gear", "id": hd2["gear"][rng.randi() % hd2["gear"].size()], "from": from}
+				"gear": opt = {"t": "gear", "id": _pick_gear(hd2["gear"]), "from": from}
 				"trap": opt = {"t": "trap", "id": d["traps"].keys()[rng.randi() % d["traps"].size()], "from": from}
 				_: opt = {"t": "mana", "n": int(cfg["mana_loot"]) + madam, "from": from}
 		var dup := false
@@ -444,8 +600,10 @@ func take_loot(i: int) -> String:
 	return msg
 
 func item_name(id: String) -> String:
-	if d["gear"].has(id):
-		return d["gear"][id]["name"]
+	var base := Rules.gear_base(id)
+	if d["gear"].has(base):
+		var pl := Rules.gear_plus(id)
+		return d["gear"][base]["name"] + (" +%d" % pl if pl > 0 else "")
 	if d["traps"].has(id):
 		return d["traps"][id]["name"]
 	return id

@@ -18,7 +18,7 @@
  "loot_choices": 4,
  "final_wave": 10,
  "mana_loot": 2,
- "wave_growth": 0.08,
+ "wave_growth": 0.09,
  "room_move_delay": 1.0,
  "time_limit": 150.0,
  "element_same": 1.25,
@@ -69,5 +69,65 @@
   "mon_flame"
  ],
  "loot_picks": 2,
- "mon_mult": 2.0
+ "mon_mult": 1.3,
+ "star_mult": 1.45,
+ "star_max": 3,
+ "merge_inherit": 0.4,
+ "combine_inherit": 0.3,
+ "gear_plus_max": 3,
+ "gear_plus_gain": 0.35,
+ "slot_lv_max": 3,
+ "slot_up_cost": [
+  3,
+  5,
+  8
+ ],
+ "slot_up_gain": 0.08,
+ "resonance_per": 0.1,
+ "resonance_max": 0.4,
+ "phoenix_revive_hp": 0.5,
+ "lifesteal": 0.3,
+ "burn_time": 3.0,
+ "cleave_second": 0.6,
+ "set_bonus": {
+  "2": 0.1,
+  "3": 0.25
+ },
+ "rarities": [
+  {
+   "id": "normal",
+   "name": "일반",
+   "color": "c8c8d8"
+  },
+  {
+   "id": "rare",
+   "name": "레어",
+   "color": "4aa3ff"
+  },
+  {
+   "id": "unique",
+   "name": "희귀",
+   "color": "4fe0a0"
+  },
+  {
+   "id": "epic",
+   "name": "에픽",
+   "color": "b06ae0"
+  },
+  {
+   "id": "legend",
+   "name": "전설",
+   "color": "ffb030"
+  },
+  {
+   "id": "myth",
+   "name": "신화",
+   "color": "ff5a7a"
+  },
+  {
+   "id": "special",
+   "name": "특별",
+   "color": "40f0e0"
+  }
+ ]
 }

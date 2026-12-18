@@ -82,22 +82,59 @@ func prep() -> void:
 				break
 		if not done:
 			break
+	# 합치기: ★업과 조합 (가능한 것은 모두)
+	var again := true
+	while again:
+		again = false
+		for l in g.all_locs():
+			if g.get_mon(l) != null and g.can_star_merge(l):
+				g.star_merge(l)
+				again = true
+				break
+		if again:
+			continue
+		for l in g.all_locs():
+			if g.get_mon(l) == null:
+				continue
+			var opts: Array = g.recipe_options(l)
+			if not opts.is_empty():
+				g.combine(l, opts[0])
+				again = true
+				break
 	arrange()
+	# 남은 마석으로 칸 강화 (몬스터가 있는 칸, 낮은 레벨 우선)
+	var guard_up := 0
+	while guard_up < 40:
+		guard_up += 1
+		var pick := Vector2i(-1, -1)
+		var best_lv := 99
+		for r in g.run["rooms"].size():
+			for s in g.run["rooms"][r]["slots"].size():
+				if g.run["rooms"][r]["slots"][s] != null:
+					var lv: int = g.run["rooms"][r]["slot_lv"][s]
+					var c: int = g.slot_up_cost(r, s)
+					if c >= 0 and c <= g.run["mana"] and lv < best_lv:
+						best_lv = lv
+						pick = Vector2i(r, s)
+		if pick.x < 0:
+			break
+		g.upgrade_slot(pick.x, pick.y)
 	# 장비/함정
 	for i in g.run["inv"].size():
 		var id: String = g.run["inv"][i]
 		if id == "":
 			continue
 		if g.d["gear"].has(id):
+			var slot: String = g.d["gear"][Rules.gear_base(id)]["slot"]
 			var best: Variant = null
 			for m in all_mons():
-				if m["gear"] == "" and (best == null or g.d["monsters"][m["id"]]["atk"] > g.d["monsters"][best["id"]]["atk"]):
+				if (m["gear"][slot] == "" or m["gear"][slot] == id) and (best == null or g.d["monsters"][m["id"]]["atk"] > g.d["monsters"][best["id"]]["atk"]):
 					best = m
 			if best != null:
 				for r in g.run["rooms"].size():
-					for s in g.run["rooms"][r]["slots"].size():
-						if g.run["rooms"][r]["slots"][s] == best:
-							g.equip(i, g.loc_room(r, s))
+					for s2 in g.run["rooms"][r]["slots"].size():
+						if g.run["rooms"][r]["slots"][s2] == best:
+							g.equip(i, g.loc_room(r, s2))
 		elif g.d["traps"].has(id):
 			for r in g.run["rooms"].size():
 				if g.run["rooms"][r]["trap"] == "":
@@ -132,7 +169,7 @@ func play_run(ov: String) -> int:
 			s.events.clear()
 			guard += 1
 		if OS.get_cmdline_user_args().has("v"):
-			print("  w", g.run["wave"], " 몬스터 ", all_mons().size(), " 장비 ", all_mons().filter(func(m): return m["gear"] != "").size(), " 핵 ", int(g.run["core"]), " 생존 ", s.alive_heroes().size(), "/", s.heroes.size())
+			print("  w", g.run["wave"], " 몬스터 ", all_mons().size(), " 장비 ", all_mons().filter(func(m): return not Rules.gear_list(m).is_empty()).size(), " 핵 ", int(g.run["core"]), " 생존 ", s.alive_heroes().size(), "/", s.heroes.size())
 		g.finish_battle(s)
 		if g.run["over"]:
 			return g.run["wave"]

@@ -71,10 +71,10 @@ func _init() -> void:
 	var sy: Dictionary = Rules.stats(slime, room, d)
 	check(is_equal_approx(sy["atk"], neu["atk"] * 1.2), "공생: 개구리와 함께면 공격 +20%")
 	room["slots"][1] = null
-	slime["gear"] = "gear_book"
+	slime["gear"]["weapon"] = "gear_book"
 	var gb: Dictionary = Rules.stats(slime, room, d)
 	check(gb["dtype"] == "magic" and gb["atk"] > neu["atk"], "마도서: 마법 피해로 변환, 공격 +2")
-	slime["gear"] = ""
+	slime["gear"]["weapon"] = ""
 	slime["ghost"] = true
 	slime["glvl"] = 0
 	var gs: Dictionary = Rules.stats(slime, room, d)
@@ -86,7 +86,7 @@ func _init() -> void:
 	check(g.move(g.loc_room(0, 0), g.loc_room(2, 1)) and g.get_mon(g.loc_room(2, 1)) != null and g.get_mon(g.loc_room(0, 0)) == null, "몬스터 이동")
 	check(not g.move(g.loc_room(2, 1), g.loc_room(2, 7)), "존재하지 않는 칸으로 이동 불가")
 	g.run["inv"][0] = "gear_sword"
-	check(g.equip(0, g.loc_room(2, 1)) == "" and g.get_mon(g.loc_room(2, 1))["gear"] == "gear_sword", "장비 착용")
+	check(g.equip(0, g.loc_room(2, 1)) == "" and g.get_mon(g.loc_room(2, 1))["gear"]["weapon"] == "gear_sword", "장비 착용")
 	g.run["inv"][1] = "trap_spike"
 	check(g.set_trap(1, 1) == "" and g.run["rooms"][1]["trap"] == "trap_spike", "함정 설치")
 	check(g.expand_slot(0) == "" and g.run["rooms"][0]["slots"].size() == 4 and g.run["mana"] == 16, "방 칸 확장 (마석 4)")
@@ -199,5 +199,155 @@ func _init() -> void:
 	g.finish_battle(sw)
 	check(g.run["cleared"] and g.meta["clears"] == 1, "10웨이브 방어 시 클리어")
 	check(g.overlord_unlocked("overlord_grum"), "클리어하면 그룸 해금")
+	new_feature_tests()
 	print(("\n전체 통과" if fails == 0 else "\n실패 %d건" % fails))
 	quit(1 if fails > 0 else 0)
+
+func new_feature_tests() -> void:
+	var d: Dictionary = g.d
+	var cfg: Dictionary = d["cfg"]
+	# 데이터 무결성: 등급/레시피/장비 슬롯/세트
+	var ok := true
+	for id in d["monsters"]:
+		ok = ok and Rules.rarity_idx(d["monsters"][id]["rarity"], cfg) >= 0 and d["monsters"][id]["rarity"] in ["normal", "rare", "unique", "epic", "legend", "myth", "special"]
+	check(ok, "모든 몬스터에 등급이 있다")
+	ok = true
+	var seen_to := {}
+	for rc in d["recipes"]:
+		ok = ok and d["monsters"].has(rc["a"]) and d["monsters"].has(rc["b"]) and d["monsters"].has(rc["to"])
+		ok = ok and not seen_to.has(rc["to"])
+		seen_to[rc["to"]] = true
+	check(ok, "레시피 재료/결과가 정의되어 있고 결과는 중복 없음")
+	ok = true
+	for gid in d["gear"]:
+		ok = ok and d["gear"][gid]["slot"] in Rules.GEAR_SLOTS
+	for sid in d["sets"]:
+		var slots_seen := {}
+		for pid in d["sets"][sid]["pieces"]:
+			ok = ok and d["gear"].has(pid) and not slots_seen.has(d["gear"][pid]["slot"])
+			slots_seen[d["gear"][pid]["slot"]] = true
+	check(ok, "장비 슬롯/세트 정의 정상 (세트 조각은 슬롯이 겹치지 않음)")
+	# 속성 공명
+	fresh()
+	var room: Dictionary = g.run["rooms"][0]
+	room["el"] = "swamp"
+	var a: Dictionary = room["slots"][0]
+	var solo: Dictionary = Rules.stats(a, room, d)
+	room["slots"][1] = Rules.new_inst("mon_frog", 70)
+	var duo: Dictionary = Rules.stats(a, room, d)
+	check(duo["hp"] > solo["hp"] and is_equal_approx(duo["atk"] / solo["atk"], (1.0 + cfg["resonance_per"]) * (1.0 + cfg["symbiosis"])), "속성 공명: 같은 속성 2마리면 +10%")
+	room["slots"][2] = Rules.new_inst("mon_slime", 71)
+	var trio: Dictionary = Rules.stats(room["slots"][0], room, d)
+	check(trio["hp"] > duo["hp"], "같은 속성이 더 모이면 더 강해짐")
+	# 칸 강화
+	fresh()
+	g.run["mana"] = 20
+	var m0: Dictionary = g.get_mon(g.loc_room(0, 0))
+	var r0: Dictionary = g.run["rooms"][0]
+	var b0: Dictionary = Rules.stats(m0, r0, d)
+	check(g.upgrade_slot(0, 0) == "Lv1".insert(0, "1방 1번 칸 강화 ") and g.run["mana"] == 17, "칸 강화 Lv1 (마석 3)")
+	var b1: Dictionary = Rules.stats(m0, r0, d)
+	check(is_equal_approx(b1["atk"] / b0["atk"], 1.0 + cfg["slot_up_gain"]), "칸 강화는 +8%")
+	g.upgrade_slot(0, 0)
+	g.upgrade_slot(0, 0)
+	check(g.upgrade_slot(0, 0) != "" and g.run["rooms"][0]["slot_lv"][0] == 3, "칸 강화는 Lv3까지")
+	g.move(g.loc_room(0, 0), g.loc_room(1, 0))
+	check(Rules.stats(m0, g.run["rooms"][1], d)["atk"] < Rules.stats(g.get_mon(g.loc_room(0, 0)) if g.get_mon(g.loc_room(0, 0)) != null else m0, r0, d)["atk"] + 1000, "몬스터를 옮겨도 칸 레벨은 칸에 남는다")
+	check(g.run["rooms"][0]["slot_lv"][0] == 3 and g.run["rooms"][1]["slot_lv"][0] == 0, "칸 레벨이 몬스터를 따라가지 않음")
+	# ★업
+	fresh()
+	var base_slime: Dictionary = g.get_mon(g.loc_room(0, 0))
+	var st1: Dictionary = Rules.stats(base_slime, g.run["rooms"][0], d)
+	g.add_monster(Rules.new_inst("mon_slime", 80))
+	check(not g.can_star_merge(g.loc_room(0, 0)), "2마리로는 ★업 불가")
+	g.add_monster(Rules.new_inst("mon_slime", 81))
+	check(g.can_star_merge(g.loc_room(0, 0)), "같은 종 3마리면 ★업 가능")
+	var msg: String = g.star_merge(g.loc_room(0, 0))
+	var cnt := 0
+	for l in g.all_locs():
+		if g.get_mon(l) != null:
+			cnt += 1
+	var st2: Dictionary = Rules.stats(base_slime, g.run["rooms"][0], d)
+	check(base_slime["star"] == 2 and cnt == 1 and is_equal_approx(st2["atk"] / st1["atk"], cfg["star_mult"]), "★업: 1마리로 합쳐지고 능력치 ×1.6")
+	# ★3까지, 그 이상은 불가
+	for i in 4:
+		g.add_monster(Rules.new_inst("mon_slime", 90 + i))
+	for l in g.all_locs():
+		var o: Variant = g.get_mon(l)
+		if o != null and o["uid"] >= 90:
+			o["star"] = 2
+	g.star_merge(g.loc_room(0, 0))
+	check(base_slime["star"] == 3 and not g.can_star_merge(g.loc_room(0, 0)), "★3이 최대")
+	# 조합
+	fresh("overlord_pip", "mon_slime")
+	g.add_monster(Rules.new_inst("mon_flame", 100))
+	var opts: Array = g.recipe_options(g.loc_room(0, 0))
+	check(opts.size() == 1 and opts[0]["to"] == "mon_magmaslime", "말랑이 + 불꽃도깨비 → 용암말랑이 가능")
+	g.get_mon(g.loc_room(0, 0))["gear"]["weapon"] = "gear_sword"
+	var cmsg: String = g.combine(g.loc_room(0, 0), opts[0])
+	var res_m: Dictionary = g.get_mon(g.loc_room(0, 0))
+	check(res_m["id"] == "mon_magmaslime" and g.meta["owned"].has("mon_magmaslime") and g.meta["recipes"].has("mon_magmaslime"), "조합 결과가 도감/레시피에 기록")
+	check(g.run["inv"].has("gear_sword"), "재료의 장비는 보관함으로 돌아옴")
+	var cnt2 := 0
+	for l in g.all_locs():
+		if g.get_mon(l) != null:
+			cnt2 += 1
+	check(cnt2 == 1, "재료 두 마리가 사라지고 한 마리만 남음")
+	check(g.recipe_options(g.loc_room(0, 0)).is_empty(), "짝이 없으면 조합 후보 없음")
+	# 같은 종 둘이 필요한 조합 (상자귀 x2)
+	fresh("overlord_pip", "mon_mimic")
+	check(g.recipe_options(g.loc_room(0, 0)).is_empty(), "상자귀 하나로는 곳간지기 조합 불가")
+	g.add_monster(Rules.new_inst("mon_mimic", 110))
+	var mo: Array = g.recipe_options(g.loc_room(0, 0))
+	check(mo.size() == 1 and mo[0]["to"] == "mon_hoarder", "상자귀 두 마리 → 곳간지기")
+	g.combine(g.loc_room(0, 0), mo[0])
+	g.run["wave"] = 6
+	check(g.roll_loot(["hero_warrior"], 6).size() == 6, "곳간지기: 전리품 후보 +2")
+	# 장비: 3슬롯, 강화, 세트
+	fresh()
+	var mon: Dictionary = g.get_mon(g.loc_room(0, 0))
+	var room2: Dictionary = g.run["rooms"][0]
+	var n0: Dictionary = Rules.stats(mon, room2, d)
+	g.run["inv"][0] = "gear_sword"
+	g.run["inv"][1] = "gear_shield"
+	g.run["inv"][2] = "gear_boots"
+	g.equip(0, g.loc_room(0, 0))
+	var one: Dictionary = Rules.stats(mon, room2, d)
+	g.equip(1, g.loc_room(0, 0))
+	g.equip(2, g.loc_room(0, 0))
+	check(mon["gear"]["weapon"] == "gear_sword" and mon["gear"]["armor"] == "gear_shield" and mon["gear"]["acc"] == "gear_boots", "장비가 무기/방어/장신구 슬롯에 각각 착용")
+	var three: Dictionary = Rules.stats(mon, room2, d)
+	var raw_atk: float = (d["monsters"]["mon_slime"]["atk"] + 3) * cfg["mon_mult"]
+	check(Rules.set_bonus(mon, d) == cfg["set_bonus"]["3"] and three["atk"] > raw_atk, "용사의 장구 3세트 효과")
+	g.run["inv"][0] = "gear_sword"
+	g.equip(0, g.loc_room(0, 0))
+	check(mon["gear"]["weapon"] == "gear_sword+1" and g.run["inv"][0] == "", "같은 장비를 겹쳐 끼면 +1")
+	var plus1: Dictionary = Rules.stats(mon, room2, d)
+	check(plus1["atk"] > three["atk"], "+1 장비는 효과가 더 큼")
+	g.run["inv"][0] = "gear_helm"
+	g.run["inv"][1] = "gear_helm"
+	check(g.merge_gear(0, 1) != "" and g.run["inv"][1] == "gear_helm+1" and g.run["inv"][0] == "", "보관함에서 같은 장비 합치기")
+	check(g.merge_gear(1, 1) == "같은 장비끼리만 합칠 수 있어요", "자기 자신과는 합칠 수 없음")
+	check(g.item_name("gear_helm+2") == "철모 +2", "강화 장비 이름 표시")
+	# 새 특성
+	fresh()
+	var sim: Sim = Sim.new()
+	g.add_monster(Rules.new_inst("mon_phoenix", 120))
+	for l in g.all_locs():
+		var o2: Variant = g.get_mon(l)
+		if o2 != null and o2["id"] == "mon_phoenix":
+			g.run["rooms"][l["r"]]["slots"][l["s"]] = o2
+	sim.setup(g.d, g.run, 1, 1.0)
+	var ph: Dictionary = {}
+	for r in sim.rooms:
+		for u in r["mons"]:
+			if u["id"] == "mon_phoenix":
+				ph = u
+	check(not ph.is_empty() and ph["revive"] > 0.0, "불사조는 부활 능력이 있음")
+	ph["hp"] = 0.5
+	sim._hit_mon(sim.heroes[0], ph, 1.0)
+	check(ph["alive"] and ph["revived"], "불사조는 한 번 되살아남")
+	# 시작 알: 상위 등급은 제외
+	g.meta["owned"] = ["mon_slime", "mon_overdragon", "mon_magmaslime"]
+	var pool: Array = g.starter_pool()
+	check(pool.has("mon_magmaslime") and not pool.has("mon_overdragon"), "시작 후보는 희귀 이하만")

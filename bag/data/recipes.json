@@ -1,0 +1,14 @@
+[
+  {"a":"mon_slime","b":"mon_flame","to":"mon_magmaslime"},
+  {"a":"mon_bat","b":"mon_yeti","to":"mon_frostbat"},
+  {"a":"mon_golem","b":"mon_frog","to":"mon_moss"},
+  {"a":"mon_ghoul","b":"mon_mimic","to":"mon_wraith"},
+  {"a":"mon_magmaslime","b":"mon_golem","to":"mon_inferno"},
+  {"a":"mon_frostbat","b":"mon_yeti","to":"mon_frostwolf"},
+  {"a":"mon_moss","b":"mon_frog","to":"mon_bogking"},
+  {"a":"mon_inferno","b":"mon_magmaslime","to":"mon_drake"},
+  {"a":"mon_wraith","b":"mon_mimic","to":"mon_reaper"},
+  {"a":"mon_drake","b":"mon_reaper","to":"mon_overdragon"},
+  {"a":"mon_mimic","b":"mon_mimic","to":"mon_hoarder"},
+  {"a":"mon_flame","b":"mon_drake","to":"mon_phoenix"}
+]
