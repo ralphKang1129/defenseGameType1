@@ -203,6 +203,14 @@ func _init() -> void:
 	print(("\n전체 통과" if fails == 0 else "\n실패 %d건" % fails))
 	quit(1 if fails > 0 else 0)
 
+func count_mons() -> int:
+	var n := 0
+	for l in g.all_locs():
+		var m: Variant = g.get_mon(l)
+		if m != null and not m.get("lord", false):
+			n += 1
+	return n
+
 func new_feature_tests() -> void:
 	var d: Dictionary = g.d
 	var cfg: Dictionary = d["cfg"]
@@ -263,10 +271,7 @@ func new_feature_tests() -> void:
 	g.add_monster(Rules.new_inst("mon_slime", 81))
 	check(g.can_star_merge(g.loc_room(0, 0)), "같은 종 3마리면 ★업 가능")
 	var msg: String = g.star_merge(g.loc_room(0, 0))
-	var cnt := 0
-	for l in g.all_locs():
-		if g.get_mon(l) != null:
-			cnt += 1
+	var cnt := count_mons()
 	var st2: Dictionary = Rules.stats(base_slime, g.run["rooms"][0], d)
 	check(base_slime["star"] == 2 and cnt == 1 and is_equal_approx(st2["atk"] / st1["atk"], cfg["star_mult"]), "★업: 1마리로 합쳐지고 능력치 ×1.6")
 	# ★3까지, 그 이상은 불가
@@ -288,10 +293,7 @@ func new_feature_tests() -> void:
 	var res_m: Dictionary = g.get_mon(g.loc_room(0, 0))
 	check(res_m["id"] == "mon_magmaslime" and g.meta["owned"].has("mon_magmaslime") and g.meta["recipes"].has("mon_magmaslime"), "조합 결과가 도감/레시피에 기록")
 	check(g.run["inv"].has("gear_sword"), "재료의 장비는 보관함으로 돌아옴")
-	var cnt2 := 0
-	for l in g.all_locs():
-		if g.get_mon(l) != null:
-			cnt2 += 1
+	var cnt2 := count_mons()
 	check(cnt2 == 1, "재료 두 마리가 사라지고 한 마리만 남음")
 	check(g.recipe_options(g.loc_room(0, 0)).is_empty(), "짝이 없으면 조합 후보 없음")
 	# 같은 종 둘이 필요한 조합 (상자귀 x2)
@@ -347,6 +349,52 @@ func new_feature_tests() -> void:
 	ph["hp"] = 0.5
 	sim._hit_mon(sim.heroes[0], ph, 1.0)
 	check(ph["alive"] and ph["revived"], "불사조는 한 번 되살아남")
+	# 마왕: 던전에서 함께 싸운다
+	fresh()
+	var lord: Variant = g.lord_inst()
+	check(lord != null and lord["lord"] and lord["lv"] == 1 and g.find_lord()["k"] == "room", "마왕이 1방에서 시작")
+	check(not d["monster_order"].has("overlord_pip") and g.has_monsters(), "마왕은 도감/알 후보에 없고, 수하는 따로 센다")
+	var ls1: Dictionary = Rules.stats(lord, g.run["rooms"][0], d)
+	check(ls1["hp"] > 0 and ls1["atk"] > 0, "마왕은 전투 능력치가 있다")
+	g.run["mana"] = 30
+	var lc: int = g.lord_up_cost()
+	check(g.upgrade_lord().begins_with("마왕 Lv2") and g.run["mana"] == 30 - lc, "마왕 강화: 마석을 쓰고 레벨 상승")
+	var ls2: Dictionary = Rules.stats(lord, g.run["rooms"][0], d)
+	check(is_equal_approx(ls2["atk"] / ls1["atk"], 1.0 + cfg["lord_lv_gain"]), "마왕 레벨당 능력치 +15%")
+	var cnt_m: int = g.run["mana"]
+	check(g.sell(g.find_lord()) == 0 and g.lord_inst() != null and g.run["mana"] == cnt_m, "마왕은 놓아줄 수 없다")
+	g.run["inv"][0] = "gear_sword"
+	g.equip(0, g.find_lord())
+	check(lord["gear"]["weapon"] == "gear_sword", "마왕도 장비를 낄 수 있다")
+	check(g.star_partners(g.find_lord()).is_empty(), "마왕은 ★업 대상이 아님")
+	# 마왕이 전투에 참여하고 스킬이 발동
+	fresh()
+	var sl: Sim = Sim.new()
+	sl.setup(g.d, g.run, 1, 1.0)
+	var lu: Dictionary = {}
+	for u in sl.rooms[0]["mons"]:
+		if u["id"] == "overlord_pip":
+			lu = u
+	check(not lu.is_empty() and lu["lord_skill"] == "roar", "마왕이 전투 유닛으로 들어간다")
+	sl.step(0.05)
+	check(sl.heroes[0]["slow_t"] > 0 and lu["lord_skill"] == "", "마왕의 일갈: 입장한 용사가 느려진다 (한 번만)")
+	# 마왕이 쓰러지면 핵 피해
+	fresh()
+	g.run["core"] = 40.0
+	var sf: Sim = Sim.new()
+	sf.setup(g.d, g.run, 1, 1.0)
+	for u in sf.rooms[0]["mons"]:
+		if u["id"] == "overlord_pip":
+			u["alive"] = false
+	sf.done = true
+	for h in sf.heroes:
+		h["alive"] = false
+	var rf: Dictionary = g.finish_battle(sf)
+	check(rf["lord_fell"] and g.run["core"] <= 40.0 - cfg["lord_death_core"] + cfg["core_heal_per_wave"] + 0.01 and g.run["core"] < 40.0 + 0.01, "마왕이 쓰러지면 핵이 흔들린다")
+	# 유령은 마왕을 제외
+	fresh()
+	g.get_mon(g.loc_room(0, 1))["dealt"] = 99999.0
+	check(not g.top_monsters(2).any(func(m): return m.get("lord", false)), "활약 순위(유령)에 마왕은 제외")
 	# 시작 알: 상위 등급은 제외
 	g.meta["owned"] = ["mon_slime", "mon_overdragon", "mon_magmaslime"]
 	var pool: Array = g.starter_pool()

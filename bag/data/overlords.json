@@ -1,5 +1,5 @@
 [
-  {"id":"overlord_pip","name":"핍","glyph":"핍","color":"b06ae0","desc":"초반 3웨이브는 전리품 후보가 4개","unlock":"기본","passive":"early_loot"},
-  {"id":"overlord_madam","name":"마담 벨벳","glyph":"벨","color":"d04a7a","desc":"함정 효과 +50%, 전리품 마석 +1","unlock":"도감 5종 수집","passive":"trap_mana"},
-  {"id":"overlord_grum","name":"그룸","glyph":"그","color":"6a8a5a","desc":"삼키기 성장 +50%","unlock":"1회 클리어","passive":"devour"}
+  {"id":"overlord_pip","name":"핍","glyph":"핍","color":"b06ae0","desc":"초반 3웨이브는 전리품 후보가 4개","unlock":"기본","passive":"early_loot","element":"dark","hp":60,"atk":7,"cd":1.3,"dtype":"phys","skill":"roar","skill_name":"마왕의 일갈","skill_desc":"용사가 방에 들어오면 한 번, 모든 용사의 공격이 4.5초간 느려진다"},
+  {"id":"overlord_madam","name":"마담 벨벳","glyph":"벨","color":"d04a7a","desc":"함정 효과 +50%, 전리품 마석 +1","unlock":"도감 5종 수집","passive":"trap_mana","element":"lava","hp":45,"atk":9,"cd":1.6,"dtype":"magic","skill":"fog","skill_name":"독안개","skill_desc":"용사가 방에 들어오면 한 번, 모든 용사가 6초간 중독된다"},
+  {"id":"overlord_grum","name":"그룸","glyph":"그","color":"6a8a5a","desc":"삼키기 성장 +50%","unlock":"1회 클리어","passive":"devour","element":"swamp","hp":85,"atk":6,"cd":1.5,"dtype":"phys","skill":"mend","skill_name":"늪의 포옹","skill_desc":"용사가 방에 들어오면 한 번, 방 안 수하의 체력을 40% 회복한다"}
 ]

@@ -27,6 +27,13 @@ func _init() -> void:
 		var sum := 0
 		for w in waves:
 			sum += w
+		var hist := {}
+		for w in waves:
+			hist[w] = hist.get(w, 0) + 1
+		var hs := ""
+		for w in range(1, int(g.cfg["final_wave"]) + 2):
+			hs += "%d:%d " % [w, hist.get(w, 0)]
+		print("  사망 웨이브 분포(11=클리어) ", hs)
 		print("%-16s 평균 %.1f  중앙 %d  최저 %d  최고 %d  클리어 %d/%d" % [ov, float(sum) / n, waves[n / 2], waves[0], waves[n - 1], clears, n])
 	quit()
 
@@ -119,6 +126,9 @@ func prep() -> void:
 		if pick.x < 0:
 			break
 		g.upgrade_slot(pick.x, pick.y)
+	# 마왕 강화: 칸 강화 뒤 남는 마석으로
+	while g.lord_up_cost() >= 0 and g.lord_up_cost() <= g.run["mana"]:
+		g.upgrade_lord()
 	# 장비/함정
 	for i in g.run["inv"].size():
 		var id: String = g.run["inv"][i]

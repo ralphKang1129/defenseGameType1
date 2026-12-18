@@ -26,9 +26,14 @@ static func load_all() -> Dictionary:
 	for st in loot["set"]:
 		for pid in st["pieces"]:
 			gear_set[pid] = st["id"]
+	var mon_by_id := by_id(monsters)
+	for o in overlords:
+		mon_by_id[o["id"]] = {"id": o["id"], "name": o["name"], "glyph": o["glyph"], "element": o["element"], "hp": o["hp"], "atk": o["atk"],
+			"cd": o["cd"], "dtype": o["dtype"], "rarity": "special", "color": o["color"], "trait": "lord", "prey": false, "lord": true,
+			"desc": o["skill_name"] + ": " + o["skill_desc"]}
 	return {
 		"cfg": load_json("res://data/config.json"),
-		"monsters": by_id(monsters),
+		"monsters": mon_by_id,
 		"monster_order": monsters.map(func(m): return m["id"]),
 		"overlords": by_id(overlords),
 		"overlord_order": overlords.map(func(o): return o["id"]),

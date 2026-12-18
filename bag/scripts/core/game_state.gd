@@ -117,6 +117,11 @@ func new_run(overlord: String, starter: Dictionary) -> void:
 		inst = Rules.new_inst(starter["id"], _uid())
 	_own(inst["id"])
 	run["rooms"][0]["slots"][0] = inst
+	# 마왕도 던전에서 함께 싸운다 (1방에 시작, 끌어서 다른 방/대기석으로 옮길 수 있다)
+	var lord := Rules.new_inst(overlord, _uid())
+	lord["lord"] = true
+	lord["lv"] = 1
+	run["rooms"][0]["slots"][1] = lord
 	meta["runs"] += 1
 	meta["overlord"] = overlord
 	save()
@@ -179,7 +184,7 @@ func move(a: Dictionary, b: Dictionary) -> bool:
 
 func sell(loc: Dictionary) -> int:
 	var m: Variant = get_mon(loc)
-	if m == null:
+	if m == null or m.get("lord", false):
 		return 0
 	_return_gear(m)
 	set_mon(loc, null)
@@ -294,7 +299,7 @@ func _same_loc(a: Dictionary, b: Dictionary) -> bool:
 # 같은 종, 같은 ★의 다른 몬스터 위치 (대기석 우선)
 func star_partners(loc: Dictionary) -> Array:
 	var m: Variant = get_mon(loc)
-	if m == null or m["ghost"] or m["star"] >= int(cfg["star_max"]):
+	if m == null or m["ghost"] or m.get("lord", false) or m["star"] >= int(cfg["star_max"]):
 		return []
 	var bench: Array = []
 	var rooms_: Array = []
@@ -413,8 +418,38 @@ func trap_mult() -> float:
 func has_monsters() -> bool:
 	for r in run["rooms"]:
 		for m in Rules.monsters_in(r):
-			return true
+			if not m.get("lord", false):
+				return true
 	return false
+
+# ---------- 마왕 ----------
+func find_lord() -> Dictionary:
+	for l in all_locs():
+		var m: Variant = get_mon(l)
+		if m != null and m.get("lord", false):
+			return l
+	return {}
+
+func lord_inst() -> Variant:
+	var l := find_lord()
+	return get_mon(l) if not l.is_empty() else null
+
+func lord_up_cost() -> int:
+	var m: Variant = lord_inst()
+	if m == null or m["lv"] >= int(cfg["lord_lv_max"]):
+		return -1
+	return int(cfg["lord_up_cost"][m["lv"] - 1])
+
+func upgrade_lord() -> String:
+	var c := lord_up_cost()
+	if c < 0:
+		return "마왕은 이미 최고 레벨이에요"
+	if run["mana"] < c:
+		return "마석이 부족해요"
+	run["mana"] -= c
+	var m: Dictionary = lord_inst()
+	m["lv"] += 1
+	return "마왕 Lv%d! 체력·공격이 올랐다" % m["lv"]
 
 func start_battle() -> Sim:
 	var s := Sim.new()
@@ -434,7 +469,14 @@ func finish_battle(sim: Sim) -> Dictionary:
 			killed.append(h["id"])
 	var boss := Rules.is_boss_wave(run["wave"], d)
 	var res := {"leaked": sim.leaked, "core_dmg": int(sim.core_damage), "killed": killed, "boss": boss, "survivors": sim.alive_heroes().size()}
-	run["core"] -= sim.core_damage
+	# 마왕이 쓰러지면 곳간이 흔들린다
+	var lord_fell := false
+	for room in sim.rooms:
+		for m in room["mons"]:
+			if m["inst"].get("lord", false) and not m["alive"]:
+				lord_fell = true
+	res["lord_fell"] = lord_fell
+	run["core"] -= sim.core_damage + (cfg["lord_death_core"] if lord_fell else 0.0)
 	if run["core"] <= 0:
 		run["core"] = 0
 		run["over"] = true
@@ -469,6 +511,7 @@ func top_monsters(n: int) -> Array:
 	for m in run["bench"]:
 		if m != null:
 			all.append(m)
+	all = all.filter(func(m): return not m.get("lord", false))
 	all.sort_custom(func(a, b): return a["dealt"] > b["dealt"])
 	return all.slice(0, n)
 

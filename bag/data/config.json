@@ -18,7 +18,7 @@
  "loot_choices": 4,
  "final_wave": 10,
  "mana_loot": 2,
- "wave_growth": 0.09,
+ "wave_growth": 0.25,
  "room_move_delay": 1.0,
  "time_limit": 150.0,
  "element_same": 1.25,
@@ -69,7 +69,7 @@
   "mon_flame"
  ],
  "loot_picks": 2,
- "mon_mult": 1.3,
+ "mon_mult": 2.0,
  "star_mult": 1.45,
  "star_max": 3,
  "merge_inherit": 0.4,
@@ -129,5 +129,29 @@
    "name": "특별",
    "color": "40f0e0"
   }
+ ],
+ "lord_lv_gain": 0.15,
+ "lord_lv_max": 10,
+ "lord_up_cost": [
+  3,
+  4,
+  5,
+  6,
+  8,
+  10,
+  12,
+  14,
+  16
+ ],
+ "lord_death_core": 6,
+ "lord_roar_time": 4.5,
+ "lord_fog_time": 6.0,
+ "lord_mend": 0.4,
+ "wave_ease": [
+  0.6,
+  0.65,
+  0.75,
+  0.85,
+  0.92
  ]
 }

@@ -37,6 +37,7 @@ func setup(d_: Dictionary, run: Dictionary, wave: int, trap_mult_: float = 1.0) 
 				"trait": d["monsters"][inst["id"]]["trait"], "dealt": 0.0, "kills": 0, "alive": true,
 				"revived": false, "ghost": inst["ghost"]})
 			var u: Dictionary = units[units.size() - 1]
+			u["lord_skill"] = d["overlords"][inst["id"]]["skill"] if inst.get("lord", false) else ""
 			u["revive"] = cfg["ghost_revive_hp"] if inst["ghost"] else (cfg["phoenix_revive_hp"] if u["trait"] == "phoenix" else 0.0)
 		rooms.append({"el": room["el"], "trap": room["trap"], "mons": units})
 	var g := Rules.hero_scale(wave, cfg)
@@ -131,6 +132,10 @@ func _hit_mon(h: Dictionary, m: Dictionary, mult: float) -> void:
 func _enter_room() -> void:
 	var room: Dictionary = rooms[cur]
 	events.append({"k": "enter", "room": cur})
+	for m in alive_mons(cur):
+		if m["lord_skill"] != "":
+			_lord_skill(m)
+			m["lord_skill"] = ""
 	var trap: String = room["trap"]
 	if trap != "":
 		if disarm_left > 0:
@@ -150,6 +155,20 @@ func _enter_room() -> void:
 						h["poison_t"] = cfg["trap_poison_time"]
 			events.append({"k": "trap", "room": cur, "kind": kind})
 	phase = "fight"
+
+func _lord_skill(m: Dictionary) -> void:
+	var name: String = d["overlords"][m["id"]]["skill_name"]
+	match m["lord_skill"]:
+		"roar":
+			for h in alive_heroes():
+				h["slow_t"] = cfg["lord_roar_time"]
+		"fog":
+			for h in alive_heroes():
+				h["poison_t"] = maxf(h["poison_t"], cfg["lord_fog_time"])
+		"mend":
+			for o in alive_mons(cur):
+				o["hp"] = minf(o["maxhp"], o["hp"] + o["maxhp"] * cfg["lord_mend"])
+	events.append({"k": "lord_skill", "room": cur, "name": name})
 
 func _snare() -> float:
 	var trap: String = rooms[cur]["trap"] if cur < rooms.size() else ""

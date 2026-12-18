@@ -108,6 +108,8 @@ static func stats(inst: Dictionary, room: Dictionary, d: Dictionary) -> Dictiona
 	var cfg: Dictionary = d["cfg"]
 	var md: Dictionary = d["monsters"][inst["id"]]
 	var sm: float = pow(cfg["star_mult"], int(inst.get("star", 1)) - 1)
+	if inst.get("lord", false):
+		sm = 1.0 + cfg["lord_lv_gain"] * (int(inst["lv"]) - 1)
 	var hp: float = md["hp"] * sm + inst["hb"]
 	var atk: float = md["atk"] * sm + inst["ab"]
 	var cd: float = md["cd"]
@@ -150,7 +152,11 @@ static func stats(inst: Dictionary, room: Dictionary, d: Dictionary) -> Dictiona
 	return {"hp": round(hp * mh * mm), "atk": atk * ma * mm, "cd": cd, "dtype": dtype, "regen": regen}
 
 static func hero_scale(wave: int, cfg: Dictionary) -> float:
-	return 1.0 + cfg["wave_growth"] * (wave - 1)
+	var sc: float = 1.0 + cfg["wave_growth"] * (wave - 1)
+	var ease_: Array = cfg.get("wave_ease", [])
+	if wave <= ease_.size():
+		sc *= ease_[wave - 1]
+	return sc
 
 static func is_boss_wave(wave: int, d: Dictionary) -> bool:
 	for e in d["waves"][wave - 1]:

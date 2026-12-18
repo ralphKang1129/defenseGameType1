@@ -14,7 +14,7 @@
 - 밸런스 봇: `Godot --headless --path bag -s tests/balance_bot.gd -- 30 [wave_growth] [mon_mult]` (인자 `v` 를 주면 한 판 상세 출력)
 - 화면 플레이 테스트(실제 입력): `Godot --path bag --fixed-fps 20 -s tests/ui_playtest.gd -- --nosave --quit-after 4000`
 - 폰트 글자 누락 검사: `Godot --headless --path bag -s tests/font_check.gd` (새 한글 문구를 쓴 뒤 반드시)
-- 화면 확인 데모: `Godot --path bag --write-movie /경로/f.png --fixed-fps 30 --quit-after 25 -- --nosave --demo=title|starter|prep|mon|frog|room|battle|loot|over|clear|dex|dex2|dex3|merge|slot|inv`
+- 화면 확인 데모: `Godot --path bag --write-movie /경로/f.png --fixed-fps 30 --quit-after 25 -- --nosave --demo=title|starter|prep|mon|frog|room|battle|loot|over|clear|dex|dex2|dex3|merge|slot|inv|lord`
 - 실행(로컬 창): `Godot --path bag -- --nosave`
 - 웹 빌드: `mkdir -p build/web/bag && Godot --headless --path bag --export-release Web ../build/web/bag/index.html`
 - 주의: SceneTree 스크립트가 파싱 오류로 실패하면 프로세스가 안 끝날 수 있다. `--quit-after` 를 붙이거나 pkill 로 정리.
