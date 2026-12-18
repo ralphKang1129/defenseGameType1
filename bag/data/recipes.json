@@ -10,5 +10,17 @@
   {"a":"mon_wraith","b":"mon_mimic","to":"mon_reaper"},
   {"a":"mon_drake","b":"mon_reaper","to":"mon_overdragon"},
   {"a":"mon_mimic","b":"mon_mimic","to":"mon_hoarder"},
-  {"a":"mon_flame","b":"mon_drake","to":"mon_phoenix"}
+  {"a":"mon_flame","b":"mon_drake","to":"mon_phoenix"},
+  {"a":"mon_yeti","b":"mon_flame","to":"mon_steam"},
+  {"a":"mon_bat","b":"mon_ghoul","to":"mon_vampire"},
+  {"a":"mon_frog","b":"mon_slime","to":"mon_toxfrog"},
+  {"a":"mon_golem","b":"mon_yeti","to":"mon_glacier"},
+  {"a":"mon_golem","b":"mon_mimic","to":"mon_treasuregolem"},
+  {"a":"mon_steam","b":"mon_bat","to":"mon_storm"},
+  {"a":"mon_vampire","b":"mon_ghoul","to":"mon_count"},
+  {"a":"mon_glacier","b":"mon_inferno","to":"mon_titan"},
+  {"a":"mon_frostwolf","b":"mon_reaper","to":"mon_deathknight"},
+  {"a":"mon_bogking","b":"mon_count","to":"mon_witch"},
+  {"a":"mon_titan","b":"mon_reaper","to":"mon_abyss"},
+  {"a":"mon_hoarder","b":"mon_steam","to":"mon_fairy"}
 ]

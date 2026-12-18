@@ -23,7 +23,7 @@
 - `data/*.json`: 모든 수치/콘텐츠 (config, monsters, heroes, overlords, loot, waves, symbiosis, recipes). 콘텐츠 추가는 여기서.
   - 몬스터 전체 배율은 `config.json` 의 `mon_mult`(밸런스 조정용). 용사 성장은 `wave_growth`.
 - `scripts/core/rules.gd` 능력치 계산(방 속성/무리/공생/장비/유령), `sim.gd` 습격 전투, `game_state.gd` 런/약탈/유령/도감/저장
-- `scripts/view.gd` 화면과 입력 (전부 `_draw`, 마우스 이벤트만 처리). 임시 캐릭터를 코드로 그림.
+- `scripts/view.gd` 화면과 입력 (전부 `_draw`, 마우스 이벤트만 처리). 몬스터는 `scripts/monster_art.gd` 가 `monsters.json` 의 `look`(body/feat/eyes/mouth/fx…)으로 그림. 새 몬스터는 `look` 만 쓰면 됨.
 - 이미지: `assets/README.md` 참고. 파일명 규칙대로 넣으면 코드 수정 없이 자동 사용.
 - GDScript 주의: Dictionary 값에는 `:=` 추론이 안 되므로 명시 타입을 쓴다. 불규칙 다각형은 triangulation 오류가 나므로 볼록하게 그린다.
 - 성장 시스템(등급/★업/조합/장비 3슬롯/칸 강화/속성 공명)은 `docs/progression.md` 참고. 몬스터 `gear` 는 `{weapon, armor, acc}` 딕셔너리, 강화 장비 id 는 `gear_sword+2` 형태.

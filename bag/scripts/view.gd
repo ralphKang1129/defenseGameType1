@@ -6,6 +6,8 @@ const FONT := preload("res://fonts/NotoSansKR.ttf")
 const Rules := preload("res://scripts/core/rules.gd")
 const GameState := preload("res://scripts/core/game_state.gd")
 const Sim := preload("res://scripts/core/sim.gd")
+const MonsterArt := preload("res://scripts/monster_art.gd")
+var _art := MonsterArt.new()
 
 enum Ph { TITLE, STARTER, PREP, BATTLE, LOOT, OVER, CLEAR, DEX }
 
@@ -267,79 +269,9 @@ func _draw_monster(id: String, c: Vector2, sz: float, fl: float = 0.0, ghost: bo
 			m = Color(0.75, 0.9, 1.0, 0.7)
 		draw_texture_rect(tex, Rect2(c - Vector2(sz, sz) * 0.6, Vector2(sz, sz) * 1.2), false, m.lightened(fl))
 		return
-	_ghost_fx = ghost
 	var col := Color(md["color"]).lightened(fl)
-	var bob := sin(t_anim * 3.0 + c.x * 0.05) * sz * 0.03
-	c += Vector2(0, bob)
-	var k := sz * 0.5
-	match id:
-		"mon_slime":
-			var pts := PackedVector2Array()
-			for i in 33:
-				var a := PI + PI * i / 32.0
-				pts.append(c + Vector2(cos(a) * k * 0.95, sin(a) * k * 0.95 + k * 0.35))
-			pts.append(c + Vector2(k * 0.95, k * 0.5))
-			pts.append(c + Vector2(-k * 0.95, k * 0.5))
-			_poly(pts, col)
-			_eyes(c + Vector2(0, -k * 0.05), k * 0.32, k * 0.2)
-			draw_arc(c + Vector2(0, k * 0.15), k * 0.18, 0.1, PI - 0.1, 10, _tc(C_INK), 2.5)
-		"mon_bat":
-			_poly(PackedVector2Array([c + Vector2(-k * 0.3, 0), c + Vector2(-k * 1.2, -k * 0.7), c + Vector2(-k * 0.95, k * 0.1), c + Vector2(-k * 0.7, k * 0.35), c + Vector2(-k * 0.35, k * 0.3)]), col.darkened(0.15))
-			_poly(PackedVector2Array([c + Vector2(k * 0.3, 0), c + Vector2(k * 1.2, -k * 0.7), c + Vector2(k * 0.95, k * 0.1), c + Vector2(k * 0.7, k * 0.35), c + Vector2(k * 0.35, k * 0.3)]), col.darkened(0.15))
-			_ellipse(c, k * 0.55, k * 0.6, col)
-			_poly(PackedVector2Array([c + Vector2(-k * 0.45, -k * 0.35), c + Vector2(-k * 0.3, -k * 0.85), c + Vector2(-k * 0.05, -k * 0.5)]), col)
-			_poly(PackedVector2Array([c + Vector2(k * 0.45, -k * 0.35), c + Vector2(k * 0.3, -k * 0.85), c + Vector2(k * 0.05, -k * 0.5)]), col)
-			_eyes(c + Vector2(0, -k * 0.05), k * 0.22, k * 0.17, Color("fff3a0"))
-			_poly(PackedVector2Array([c + Vector2(-k * 0.1, k * 0.2), c + Vector2(0, k * 0.4), c + Vector2(k * 0.1, k * 0.2)]), Color.WHITE, false)
-		"mon_flame":
-			_poly(PackedVector2Array([c + Vector2(0, -k * 1.15), c + Vector2(k * 0.35, -k * 0.5), c + Vector2(k * 0.55, -k * 0.85), c + Vector2(k * 0.85, -k * 0.1), c + Vector2(k * 0.8, k * 0.5), c + Vector2(0, k * 0.85), c + Vector2(-k * 0.8, k * 0.5), c + Vector2(-k * 0.85, -k * 0.1), c + Vector2(-k * 0.55, -k * 0.7), c + Vector2(-k * 0.3, -k * 0.45)]), col)
-			_ellipse(c + Vector2(0, k * 0.3), k * 0.45, k * 0.38, Color("ffd36a"), false)
-			_eyes(c + Vector2(0, -k * 0.05), k * 0.28, k * 0.18)
-			draw_arc(c + Vector2(0, k * 0.2), k * 0.15, 0.2, PI - 0.2, 8, _tc(C_INK), 2.5)
-		"mon_yeti":
-			for off in [Vector2(-0.6, -0.4), Vector2(0.6, -0.4), Vector2(-0.7, 0.3), Vector2(0.7, 0.3), Vector2(0, -0.7)]:
-				_ellipse(c + off * k * 0.7, k * 0.45, k * 0.45, col.darkened(0.05))
-			_ellipse(c, k * 0.9, k * 0.85, col)
-			_ellipse(c + Vector2(0, k * 0.1), k * 0.55, k * 0.5, Color("f2fbff"), false)
-			_eyes(c + Vector2(0, -k * 0.1), k * 0.28, k * 0.16)
-			draw_circle(c + Vector2(-k * 0.45, k * 0.15), k * 0.12, _tc(Color("8fd3ff", 0.8)))
-			draw_circle(c + Vector2(k * 0.45, k * 0.15), k * 0.12, _tc(Color("8fd3ff", 0.8)))
-		"mon_frog":
-			_ellipse(c + Vector2(0, k * 0.2), k * 1.0, k * 0.7, col)
-			_ellipse(c + Vector2(-k * 0.45, -k * 0.35), k * 0.3, k * 0.3, col)
-			_ellipse(c + Vector2(k * 0.45, -k * 0.35), k * 0.3, k * 0.3, col)
-			_eyes(c + Vector2(0, -k * 0.35), k * 0.45, k * 0.2, Color.WHITE)
-			draw_arc(c + Vector2(0, k * 0.15), k * 0.5, 0.15, PI - 0.15, 12, _tc(C_INK), 3.0)
-			_ellipse(c + Vector2(0, k * 0.5), k * 0.45, k * 0.2, Color("ffb3c0"), false)
-		"mon_golem":
-			_panel(Rect2(c - Vector2(k * 0.85, k * 0.8), Vector2(k * 1.7, k * 1.6)), _tc(col), _tc(C_INK), 12, 3)
-			draw_line(c + Vector2(-k * 0.5, -k * 0.7), c + Vector2(-k * 0.3, -k * 0.2), _tc(col.darkened(0.4)), 3.0)
-			draw_line(c + Vector2(k * 0.5, k * 0.7), c + Vector2(k * 0.2, k * 0.3), _tc(col.darkened(0.4)), 3.0)
-			_eyes(c + Vector2(0, -k * 0.1), k * 0.35, k * 0.2, Color("ffe07a"))
-			draw_line(c + Vector2(-k * 0.3, k * 0.35), c + Vector2(k * 0.3, k * 0.35), _tc(C_INK), 3.0)
-		"mon_mimic":
-			_panel(Rect2(c - Vector2(k * 0.9, k * 0.05), Vector2(k * 1.8, k * 0.85)), _tc(col.darkened(0.1)), _tc(C_INK), 8, 3)
-			_panel(Rect2(c - Vector2(k * 0.9, k * 0.75), Vector2(k * 1.8, k * 0.7)), _tc(col), _tc(C_INK), 8, 3)
-			for i in 5:
-				var x := -k * 0.7 + i * k * 0.35
-				_poly(PackedVector2Array([c + Vector2(x, -k * 0.05), c + Vector2(x + k * 0.17, k * 0.25), c + Vector2(x + k * 0.34, -k * 0.05)]), Color.WHITE, false)
-			_ellipse(c + Vector2(0, -k * 0.38), k * 0.22, k * 0.22, Color.WHITE)
-			draw_circle(c + Vector2(0, -k * 0.36), k * 0.1, _tc(Color("c0392b")))
-			draw_circle(c + Vector2(0, -k * 0.82), k * 0.1, _tc(C_GOLD))
-		"mon_ghoul":
-			_ellipse(c + Vector2(0, k * 0.15), k * 0.75, k * 0.95, col)
-			_ellipse(c + Vector2(0, -k * 0.5), k * 0.55, k * 0.5, col.lightened(0.08))
-			_eyes(c + Vector2(0, -k * 0.5), k * 0.25, k * 0.15, Color("d8ff8a"))
-			for i in 4:
-				draw_line(c + Vector2(-k * 0.25 + i * k * 0.17, -k * 0.2), c + Vector2(-k * 0.25 + i * k * 0.17, -k * 0.05), _tc(C_INK), 2.5)
-			draw_line(c + Vector2(-k * 0.25, -k * 0.2), c + Vector2(k * 0.27, -k * 0.2), _tc(C_INK), 2.5)
-		_:
-			_ellipse(c, k, k, col)
-			_eyes(c + Vector2(0, -k * 0.2), k * 0.3, k * 0.18)
-			_text_c(md["glyph"], c + Vector2(0, k * 0.5), int(k * 0.6), _tc(C_INK))
-	_ghost_fx = false
-	if ghost:
-		draw_arc(c, k * 1.15, 0, TAU, 28, Color(0.75, 0.95, 1, 0.55), 2.0)
+	var rar := Rules.rarity_idx(md.get("rarity", "normal"), game.cfg)
+	_art.draw(self, md.get("look", {"body": "round"}), col, c, sz, rar, _rar_col(md.get("rarity", "normal")), ghost, t_anim)
 
 func _draw_hero(id: String, c: Vector2, sz: float, fl: float = 0.0) -> void:
 	var hd: Dictionary = game.d["heroes"][id]
