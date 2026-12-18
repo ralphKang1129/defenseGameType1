@@ -7,6 +7,8 @@ const Rules := preload("res://scripts/core/rules.gd")
 const GameState := preload("res://scripts/core/game_state.gd")
 const Sim := preload("res://scripts/core/sim.gd")
 const MonsterArt := preload("res://scripts/monster_art.gd")
+const BattleStage := preload("res://scripts/battle_stage.gd")
+var _stage := BattleStage.new()
 var _art := MonsterArt.new()
 
 enum Ph { TITLE, STARTER, PREP, BATTLE, LOOT, OVER, CLEAR, DEX, CASTLE, BOOT }
@@ -54,10 +56,6 @@ var castle_tab := 0
 var dex_scroll := 0.0
 var boot_t := 0.0
 var _shake_off := Vector2.ZERO
-var cam_z := 1.0
-var cam_f := Vector2(360, 640)
-const CAM_C := Vector2(360, 545)
-const CAM_ZOOM := 1.25
 var dex_max := 0.0
 var dex_pd := {}
 var show_curses := false
@@ -124,7 +122,7 @@ func _demo(kind: String) -> void:
 		_open_starter()
 		starter_sel = 1
 		return
-	if kind == "cycle" or kind == "ending" or kind == "battle5" or kind == "prep5":
+	if kind == "cycle" or kind == "ending" or kind == "battle5" or kind == "prep5" or kind == "cast":
 		game.meta["sel_cycle"] = 5
 		game.meta["cycle"] = 5
 	game.new_run("overlord_pip", {"kind": "egg", "id": "mon_slime"})
@@ -177,12 +175,19 @@ func _demo(kind: String) -> void:
 		sel = {"k": "slot", "loc": game.loc_room(3, 0)}
 	elif kind == "inv":
 		sel = {"k": "inv", "i": 3}
-	elif kind == "battle" or kind == "battle5":
-		if kind == "battle5":
+	elif kind == "battle" or kind == "battle5" or kind == "cast":
+		if kind != "battle":
 			r["wave"] = 10
 		_start_battle()
-		for i in 70:
+		for i in 30:
 			_tick(0.05)
+		if kind == "cast":
+			for h in sim.heroes:
+				if h["cs"].has("period"):
+					h["cs_t"] = 0.02
+		else:
+			for i in 40:
+				_tick(0.05)
 	elif kind == "prep5":
 		r["wave"] = 10
 	elif kind == "loot":
@@ -505,6 +510,7 @@ func _start_battle() -> void:
 	flash.clear()
 	bags.clear()
 	hero_disp.clear()
+	_stage.start(self, sim)
 	for i in sim.heroes.size():
 		hero_disp[sim.heroes[i]["uid"]] = Vector2(360 + (i - sim.heroes.size() * 0.5) * 50, entrance_rect().get_center().y)
 	ph = Ph.BATTLE
@@ -513,6 +519,8 @@ func _start_battle() -> void:
 	end_t = -1.0
 
 func _mon_pos(uid: int) -> Vector2:
+	if ph == Ph.BATTLE:
+		return _stage.mon_pos(uid)
 	for r in sim.rooms.size():
 		for m in sim.rooms[r]["mons"]:
 			if m["uid"] == uid:
@@ -520,20 +528,24 @@ func _mon_pos(uid: int) -> Vector2:
 	return Vector2(360, 400)
 
 func _hero_pos(uid: int) -> Vector2:
+	if ph == Ph.BATTLE:
+		return _stage.hero_pos(uid)
 	return hero_disp.get(uid, Vector2(560, 400))
 
 func _consume_events() -> void:
 	for e in sim.events:
+		_stage.on_event(e)
 		match e["k"]:
 			"mon_hit":
 				var p := _mon_pos(e["uid"])
 				flash[e["uid"]] = 0.15
-				floats.append({"pos": p + Vector2(randf_range(-14, 14), -46), "txt": str(e["v"]), "col": C_TEXT, "t": 0.7})
+				var mu_a: float = float(e.get("mu", 1.0))
+				floats.append({"pos": p + Vector2(randf_range(-14, 14), -46), "txt": str(e["v"]) + ("!" if mu_a > 1.0 else ""), "col": C_GOLD if mu_a > 1.0 else (C_DIM if mu_a < 1.0 else C_TEXT), "t": 0.7})
 				lines.append({"a": _hero_pos(e["src"]), "b": p, "col": Color(1, 1, 1, 0.7), "t": 0.1})
 			"hero_hit":
 				var hp := _hero_pos(e["uid"])
 				flash[e["uid"]] = 0.15
-				floats.append({"pos": hp + Vector2(randf_range(-10, 10), -40), "txt": "-" + str(e["v"]), "col": C_RED, "t": 0.7})
+				floats.append({"pos": hp + Vector2(randf_range(-10, 10), -40), "txt": "-" + str(e["v"]) + ("!" if float(e.get("mu", 1.0)) > 1.0 else ""), "col": C_RED if float(e.get("mu", 1.0)) >= 1.0 else Color("b88a90"), "t": 0.7})
 				if e["src"] >= 0:
 					lines.append({"a": _mon_pos(e["src"]), "b": hp, "col": Color(1, 0.55, 0.45, 0.8), "t": 0.1})
 			"hero_die":
@@ -567,6 +579,12 @@ func _consume_events() -> void:
 	sim.events.clear()
 
 func _tick(dt: float) -> void:
+	if not _stage.intro_done():
+		if speed >= 16:
+			_stage.skip_intro()
+		_stage.update(dt)
+		return
+	_stage.update(dt * minf(float(speed), 3.0))
 	var left := dt * speed
 	while left > 0 and not sim.done:
 		var s := minf(0.05, left)
@@ -596,14 +614,6 @@ func _process(dt: float) -> void:
 		boot_t += dt
 		if boot_t >= 2.4:
 			ph = Ph.TITLE
-	var tz := 1.0
-	var tf := Vector2(360, 640)
-	if ph == Ph.BATTLE and sim != null:
-		tz = CAM_ZOOM
-		tf = Vector2(380, clampf(room_rect(mini(sim.cur, 3)).get_center().y, 150.0 + (CAM_C.y - 150.0) / CAM_ZOOM, 940.0 - (940.0 - CAM_C.y) / CAM_ZOOM))
-	var ck := 1.0 - exp(-dt * 3.5)
-	cam_z = lerpf(cam_z, tz, ck)
-	cam_f = cam_f.lerp(tf, ck)
 	toast_t = maxf(0.0, toast_t - dt)
 	shake = maxf(0.0, shake - dt)
 	for k in flash.keys():
@@ -1382,14 +1392,9 @@ func _mon_labels(inst: Dictionary, room: Dictionary, rc: Rect2) -> void:
 		_text("유령", rc.position + Vector2(30, 29), 13, Color("9fd8ff"))
 
 func _draw_dungeon() -> void:
-	if cam_z > 1.003:
-		# 전투 카메라: 던전을 확대해서 보여주고, 위/아래 정보 영역은 그 위에 덮어 그린다
-		draw_set_transform_matrix(Transform2D(Vector2(cam_z, 0), Vector2(0, cam_z), CAM_C - cam_f * cam_z + _shake_off))
-		for r in game.run["rooms"].size():
-			_draw_room(r)
-		_draw_entrance()
-		_draw_battle_actors()
-		draw_set_transform(_shake_off, 0, Vector2.ONE)
+	if ph == Ph.BATTLE and sim != null:
+		# 전투 전용 화면: 싸우는 방 하나를 크게 보여준다
+		_stage.draw()
 		draw_rect(Rect2(-300, -400, W + 600, 150.0 + 400.0), C_BG)
 		draw_rect(Rect2(-300, 940, W + 600, H + 400), C_BG)
 		_draw_hud()

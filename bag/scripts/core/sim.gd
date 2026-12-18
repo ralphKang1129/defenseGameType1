@@ -112,7 +112,8 @@ func _hit_hero(m: Dictionary, h: Dictionary, mult: float) -> void:
 		dmg *= m["weak_mult"]
 	if m["trait"] == "rogue_bane" and h["skill"] == "disarm":
 		dmg *= 1.5
-	dmg *= Rules.matchup(m["el"], h["el"], cfg)
+	var mu := Rules.matchup(m["el"], h["el"], cfg)
+	dmg *= mu
 	dmg = maxf(1.0, dmg * (1.0 - _res(h, m["dtype"])))
 	h["hp"] -= dmg
 	m["dealt"] += dmg
@@ -123,12 +124,13 @@ func _hit_hero(m: Dictionary, h: Dictionary, mult: float) -> void:
 		h["poison_t"] = maxf(h["poison_t"], cfg["burn_time"])
 	elif m["trait"] == "lifesteal":
 		m["hp"] = minf(m["maxhp"], m["hp"] + dmg * cfg["lifesteal"])
-	events.append({"k": "hero_hit", "uid": h["uid"], "v": int(round(dmg)), "src": m["uid"]})
+	events.append({"k": "hero_hit", "uid": h["uid"], "v": int(round(dmg)), "src": m["uid"], "mu": mu})
 	if h["hp"] <= 0 and h["alive"]:
 		_kill_hero(h, m)
 
 func _hit_mon(h: Dictionary, m: Dictionary, mult: float) -> void:
-	var dmg: float = h["atk"] * mult * _rally() * Rules.matchup(h["el"], m["el"], cfg)
+	var mu := Rules.matchup(h["el"], m["el"], cfg)
+	var dmg: float = h["atk"] * mult * _rally() * mu
 	if h["skill"] == "rage":
 		dmg *= 1.0 + (1.0 - h["hp"] / h["maxhp"]) * 0.8
 	if m["trait"] == "magres" and h["dtype"] == "magic":
@@ -137,7 +139,7 @@ func _hit_mon(h: Dictionary, m: Dictionary, mult: float) -> void:
 		dmg *= 0.5
 	dmg = maxf(1.0, dmg)
 	m["hp"] -= dmg
-	events.append({"k": "mon_hit", "uid": m["uid"], "v": int(round(dmg)), "src": h["uid"]})
+	events.append({"k": "mon_hit", "uid": m["uid"], "v": int(round(dmg)), "src": h["uid"], "mu": mu})
 	if m["hp"] <= 0 and m["alive"]:
 		_kill_mon(m)
 
@@ -180,7 +182,7 @@ func _lord_skill(m: Dictionary) -> void:
 		"mend":
 			for o in alive_mons(cur):
 				o["hp"] = minf(o["maxhp"], o["hp"] + o["maxhp"] * cfg["lord_mend"] * float(mods.get("lord_skill_mult", 1.0)))
-	events.append({"k": "lord_skill", "room": cur, "name": name})
+	events.append({"k": "lord_skill", "room": cur, "name": name, "skill": m["lord_skill"]})
 
 func _snare() -> float:
 	var trap: String = rooms[cur]["trap"] if cur < rooms.size() else ""
@@ -318,7 +320,7 @@ func _hero_cs(h: Dictionary, dt: float) -> void:
 			h["atk"] *= 1.4
 			h["cd"] *= 0.8
 			h["hp"] = minf(h["maxhp"], h["hp"] + h["maxhp"] * 0.1)
-			events.append({"k": "hero_cs", "uid": h["uid"], "name": cs["name"]})
+			events.append({"k": "hero_cs", "uid": h["uid"], "name": cs["name"], "kind": cs["kind"]})
 		return
 	if h["cast"] > 0.0:
 		h["cast"] -= dt
@@ -340,7 +342,7 @@ func _strongest(mons: Array) -> Dictionary:
 
 func _cs_effect(h: Dictionary, cs: Dictionary) -> void:
 	var living := alive_mons(cur)
-	events.append({"k": "hero_cs", "uid": h["uid"], "name": cs["name"]})
+	events.append({"k": "hero_cs", "uid": h["uid"], "name": cs["name"], "kind": cs["kind"]})
 	match cs["kind"]:
 		"heal_all":
 			for o in alive_heroes():
