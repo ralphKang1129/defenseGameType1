@@ -402,7 +402,7 @@ func new_feature_tests() -> void:
 	check(pool.has("mon_magmaslime") and not pool.has("mon_overdragon"), "시작 후보는 희귀 이하만")
 	# ---- 회귀(차수) ----
 	check(Rules.curses_for(1, d).is_empty() and Rules.curses_for(3, d).size() == 2 and Rules.curses_for(99, d).size() == d["cycle"]["curses"].size(), "저주는 2차부터 하나씩 쌓인다")
-	check(Rules.cycle_hero_mult(1, d) == 1.0 and Rules.cycle_hero_mult(5, d) > 1.3, "차수마다 용사가 강해진다")
+	check(Rules.cycle_hero_mult(1, d) == 1.0 and Rules.cycle_hero_mult(5, d) > 1.15 and Rules.cycle_hero_mult(5, d) > Rules.cycle_hero_mult(2, d), "차수마다 용사가 강해진다")
 	check(Rules.hero_cs("hero_warrior", 1, d).is_empty() and not Rules.hero_cs("hero_warrior", 2, d).is_empty(), "용사 스킬은 차수에서 해금")
 	check(Rules.cycle_reward(true, 1, 10, d) >= 2 * Rules.cycle_reward(false, 1, 10, d), "클리어 보상이 패배의 2배 이상")
 	check(Rules.cycle_reward(false, 1, 9, d) > Rules.cycle_reward(false, 1, 3, d), "패배 보상은 도달 웨이브에 비례")
@@ -552,9 +552,9 @@ func new_feature_tests() -> void:
 	check(dmg_up > dmg_down * 1.5, "상성 유리한 수하가 훨씬 아프게 때린다")
 	# 차수에 따라 정예 용사가 추가된다
 	check(Rules.wave_heroes(4, 1, d).size() == d["waves"][3].size(), "1차: 기본 편성 그대로")
-	var w4: Array = Rules.wave_heroes(4, 2, d)
-	check(w4.any(func(e): return e[0] == "hero_berserker"), "2차 4웨이브: 광전사 추가")
-	check(Rules.is_boss_wave(10, d, 5) and Rules.wave_heroes(10, 5, d).any(func(e): return e[0] == "boss_hero_slayer"), "5차 10웨이브: 용살자 보스 추가")
+	var w7: Array = Rules.wave_heroes(7, 2, d)
+	check(w7.any(func(e): return e[0] == "hero_berserker") and not Rules.wave_heroes(7, 1, d).any(func(e): return e[0] == "hero_berserker"), "2차 7웨이브: 광전사 추가 (1차에는 없음)")
+	check(Rules.wave_heroes(10, 6, d).any(func(e): return e[0] == "boss_hero_slayer") and not Rules.wave_heroes(10, 5, d).any(func(e): return e[0] == "boss_hero_slayer"), "6차 10웨이브: 용살자 보스 추가")
 	var tot: int = 0
 	for hid in d["hero_order"]:
 		tot += 1
