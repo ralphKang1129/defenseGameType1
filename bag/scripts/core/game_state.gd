@@ -538,7 +538,7 @@ func can_devour(pred: Dictionary, prey: Dictionary) -> bool:
 	var b: Variant = get_mon(prey)
 	if a == null or b == null:
 		return false
-	return d["monsters"][a["id"]]["trait"] == "devour" and d["monsters"][b["id"]]["prey"]
+	return d["monsters"][a["id"]]["trait"] == "devour" and d["monsters"][b["id"]].get("prey", false)
 
 func devour(pred: Dictionary, prey: Dictionary) -> String:
 	if not can_devour(pred, prey):
@@ -596,7 +596,7 @@ func upgrade_lord() -> String:
 func start_battle() -> Sim:
 	var s := Sim.new()
 	s.setup(d, run, run["wave"], trap_mult())
-	for e in d["waves"][run["wave"] - 1]:
+	for e in Rules.wave_heroes(run["wave"], int(run.get("cycle", 1)), d):
 		_see(e[0])
 	return s
 
@@ -609,7 +609,7 @@ func finish_battle(sim: Sim) -> Dictionary:
 	for h in sim.heroes:
 		if not h["alive"]:
 			killed.append(h["id"])
-	var boss := Rules.is_boss_wave(run["wave"], d)
+	var boss := Rules.is_boss_wave(run["wave"], d, int(run.get("cycle", 1)))
 	var res := {"leaked": sim.leaked, "core_dmg": int(sim.core_damage), "killed": killed, "boss": boss, "survivors": sim.alive_heroes().size()}
 	# 마왕이 쓰러지면 곳간이 흔들린다
 	var lord_fell := false

@@ -236,9 +236,11 @@ func draw(target: CanvasItem, look: Dictionary, col: Color, c: Vector2, sz: floa
 	var bob := sin(t * 3.0 + c.x * 0.05) * k * 0.05
 	c += Vector2(0, bob)
 	# 바닥 그림자
-	ci.draw_set_transform(c + Vector2(0, k * 0.95), 0.0, Vector2(1.0, 0.28))
-	ci.draw_circle(Vector2.ZERO, k * 0.85, Color(0, 0, 0, 0.28))
-	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var sh := PackedVector2Array()
+	for i in 20:
+		var a := TAU * i / 20.0
+		sh.append(c + Vector2(0, k * 0.95) + Vector2(cos(a) * k * 0.85, sin(a) * k * 0.85 * 0.28))
+	ci.draw_colored_polygon(sh, Color(0, 0, 0, 0.28))
 	# 등급 기운 (에픽 이상)
 	if rar >= 3 and not ghost:
 		var pulse := 0.5 + 0.5 * sin(t * 2.5)

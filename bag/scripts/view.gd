@@ -9,7 +9,7 @@ const Sim := preload("res://scripts/core/sim.gd")
 const MonsterArt := preload("res://scripts/monster_art.gd")
 var _art := MonsterArt.new()
 
-enum Ph { TITLE, STARTER, PREP, BATTLE, LOOT, OVER, CLEAR, DEX, CASTLE }
+enum Ph { TITLE, STARTER, PREP, BATTLE, LOOT, OVER, CLEAR, DEX, CASTLE, BOOT }
 
 const W := 720.0
 const H := 1280.0
@@ -51,6 +51,15 @@ var show_help := false
 var dex_sel := ""
 var dex_tab := 0
 var castle_tab := 0
+var dex_scroll := 0.0
+var boot_t := 0.0
+var _shake_off := Vector2.ZERO
+var cam_z := 1.0
+var cam_f := Vector2(360, 640)
+const CAM_C := Vector2(360, 545)
+const CAM_ZOOM := 1.25
+var dex_max := 0.0
+var dex_pd := {}
 var show_curses := false
 var nosave := false
 var shake := 0.0
@@ -66,9 +75,14 @@ func _ready() -> void:
 	game = GameState.new(not nosave)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
+	var demo := false
 	for a in args:
 		if a.begins_with("--demo="):
+			demo = true
 			_demo(a.substr(7))
+	# 앱을 처음 켰을 때만 로딩 화면 (테스트/데모에서는 건너뜀)
+	if not nosave and not demo:
+		ph = Ph.BOOT
 
 func _fit() -> void:
 	var vh := get_viewport_rect().size.y
@@ -90,6 +104,13 @@ func _demo(kind: String) -> void:
 	game.meta["relic_eq"] = "relic_crown"
 	if kind == "title":
 		return
+	if kind == "help":
+		show_help = true
+		return
+	if kind == "boot":
+		ph = Ph.BOOT
+		boot_t = 1.0
+		return
 	if kind == "castle" or kind == "relic":
 		ph = Ph.CASTLE
 		castle_tab = 0 if kind == "castle" else 1
@@ -103,7 +124,7 @@ func _demo(kind: String) -> void:
 		_open_starter()
 		starter_sel = 1
 		return
-	if kind == "cycle" or kind == "ending":
+	if kind == "cycle" or kind == "ending" or kind == "battle5" or kind == "prep5":
 		game.meta["sel_cycle"] = 5
 		game.meta["cycle"] = 5
 	game.new_run("overlord_pip", {"kind": "egg", "id": "mon_slime"})
@@ -156,10 +177,14 @@ func _demo(kind: String) -> void:
 		sel = {"k": "slot", "loc": game.loc_room(3, 0)}
 	elif kind == "inv":
 		sel = {"k": "inv", "i": 3}
-	elif kind == "battle":
+	elif kind == "battle" or kind == "battle5":
+		if kind == "battle5":
+			r["wave"] = 10
 		_start_battle()
 		for i in 70:
 			_tick(0.05)
+	elif kind == "prep5":
+		r["wave"] = 10
 	elif kind == "loot":
 		r["loot"] = game.roll_loot(["hero_warrior", "hero_mage", "hero_cleric"], 5)
 		r["picks"] = 2
@@ -333,6 +358,33 @@ func _draw_hero(id: String, c: Vector2, sz: float, fl: float = 0.0) -> void:
 			_poly(PackedVector2Array([c + Vector2(-k * 0.4, -k * 0.85), c + Vector2(-k * 0.4, -k * 1.25), c + Vector2(-k * 0.2, -k * 1.05), c + Vector2(0, -k * 1.3), c + Vector2(k * 0.2, -k * 1.05), c + Vector2(k * 0.4, -k * 1.25), c + Vector2(k * 0.4, -k * 0.85)]), C_GOLD)
 		"boss_hero_saint":
 			draw_arc(c + Vector2(0, -k * 1.1), k * 0.4, 0, TAU, 24, Color("fff3a0"), 4.0)
+		"hero_berserker":
+			_panel(Rect2(c + Vector2(-k * 0.42, -k * 0.95), Vector2(k * 0.84, k * 0.42)), Color("a8402e"), C_INK, 8, 3)
+			_poly(PackedVector2Array([c + Vector2(-k * 0.42, -k * 0.9), c + Vector2(-k * 0.75, -k * 1.3), c + Vector2(-k * 0.2, -k * 0.95)]), Color("efe3c0"))
+			_poly(PackedVector2Array([c + Vector2(k * 0.42, -k * 0.9), c + Vector2(k * 0.75, -k * 1.3), c + Vector2(k * 0.2, -k * 0.95)]), Color("efe3c0"))
+		"hero_paladin":
+			_panel(Rect2(c + Vector2(-k * 0.42, -k * 0.95), Vector2(k * 0.84, k * 0.45)), Color("dfe9f5"), C_INK, 8, 3)
+			draw_line(c + Vector2(0, -k * 0.95), c + Vector2(0, -k * 1.3), Color("ffd84a"), 5.0)
+			draw_line(c + Vector2(-k * 0.15, -k * 1.15), c + Vector2(k * 0.15, -k * 1.15), Color("ffd84a"), 5.0)
+		"hero_assassin":
+			_poly(PackedVector2Array([c + Vector2(-k * 0.5, -k * 0.45), c + Vector2(-k * 0.45, -k * 0.95), c + Vector2(0, -k * 1.2), c + Vector2(k * 0.45, -k * 0.95), c + Vector2(k * 0.5, -k * 0.45)]), Color("3a2e52"))
+			draw_rect(Rect2(c + Vector2(-k * 0.3, -k * 0.62), Vector2(k * 0.6, k * 0.12)), Color("1a1424"))
+		"hero_archmage":
+			_poly(PackedVector2Array([c + Vector2(-k * 0.5, -k * 0.85), c + Vector2(0, -k * 1.75), c + Vector2(k * 0.5, -k * 0.85)]), Color("c8402e"))
+			draw_circle(c + Vector2(0, -k * 1.1), k * 0.1, Color("ffd84a"))
+		"hero_priest":
+			_poly(PackedVector2Array([c + Vector2(-k * 0.45, -k * 0.85), c + Vector2(0, -k * 1.3), c + Vector2(k * 0.45, -k * 0.85)]), Color("f0f4e0"))
+			draw_arc(c + Vector2(0, -k * 1.45), k * 0.3, 0, TAU, 20, C_GOLD, 3.5)
+		"hero_ranger":
+			_poly(PackedVector2Array([c + Vector2(-k * 0.5, -k * 0.8), c + Vector2(-k * 0.1, -k * 1.25), c + Vector2(k * 0.5, -k * 0.8)]), Color("3f7a52"))
+			draw_line(c + Vector2(k * 0.3, -k * 1.0), c + Vector2(k * 0.6, -k * 1.4), Color("e5484d"), 4.0)
+		"boss_hero_slayer":
+			_panel(Rect2(c + Vector2(-k * 0.45, -k * 1.0), Vector2(k * 0.9, k * 0.5)), Color("9ab0c8"), C_INK, 8, 3)
+			_poly(PackedVector2Array([c + Vector2(-k * 0.45, -k * 0.95), c + Vector2(-k * 0.6, -k * 1.5), c + Vector2(-k * 0.15, -k * 1.0)]), Color("e8e8f0"))
+			_poly(PackedVector2Array([c + Vector2(k * 0.45, -k * 0.95), c + Vector2(k * 0.6, -k * 1.5), c + Vector2(k * 0.15, -k * 1.0)]), Color("e8e8f0"))
+		"boss_hero_sage":
+			_poly(PackedVector2Array([c + Vector2(-k * 0.6, -k * 0.8), c + Vector2(0, -k * 1.7), c + Vector2(k * 0.6, -k * 0.8)]), Color("5a3aa0"))
+			draw_arc(c + Vector2(0, -k * 1.05), k * 0.45, 0, TAU, 24, Color("c8a8ff"), 4.0)
 	# 직업 표식 (몸 위 글자)
 	_text_c(hd["glyph"], c + Vector2(0, k * 0.3), int(k * 0.7), Color(0, 0, 0, 0.55))
 
@@ -540,6 +592,18 @@ func _tick(dt: float) -> void:
 
 func _process(dt: float) -> void:
 	t_anim += dt
+	if ph == Ph.BOOT:
+		boot_t += dt
+		if boot_t >= 2.4:
+			ph = Ph.TITLE
+	var tz := 1.0
+	var tf := Vector2(360, 640)
+	if ph == Ph.BATTLE and sim != null:
+		tz = CAM_ZOOM
+		tf = Vector2(380, clampf(room_rect(mini(sim.cur, 3)).get_center().y, 150.0 + (CAM_C.y - 150.0) / CAM_ZOOM, 940.0 - (940.0 - CAM_C.y) / CAM_ZOOM))
+	var ck := 1.0 - exp(-dt * 3.5)
+	cam_z = lerpf(cam_z, tz, ck)
+	cam_f = cam_f.lerp(tf, ck)
 	toast_t = maxf(0.0, toast_t - dt)
 	shake = maxf(0.0, shake - dt)
 	for k in flash.keys():
@@ -575,6 +639,12 @@ func _process(dt: float) -> void:
 
 # ---------- 입력 (마우스 이벤트만: 터치는 마우스로 변환됨) ----------
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		_go_back()
+		return
+	if ph == Ph.DEX and event is InputEventMouseButton and event.pressed and (event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN):
+		dex_scroll = clampf(dex_scroll + (-70.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 70.0), 0.0, dex_max)
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		var p: Vector2 = make_input_local(event).position
 		if event.pressed:
@@ -584,11 +654,42 @@ func _input(event: InputEvent) -> void:
 			# 손을 뗄 때마다 판을 저장 (앱을 꺼도 이어하기 가능). 전투 중에는 직전 준비 상태가 남는다.
 			if ph == Ph.PREP or ph == Ph.LOOT:
 				game.save_run()
+	elif event is InputEventMouseMotion and not dex_pd.is_empty():
+		var my: float = make_input_local(event).position.y
+		if absf(my - dex_pd["y"]) > 12.0:
+			dex_pd["moved"] = true
+		if dex_pd["moved"]:
+			dex_scroll = clampf(dex_pd["s"] - (my - dex_pd["y"]), 0.0, dex_max)
 	elif event is InputEventMouseMotion and not drag.is_empty():
 		drag["pos"] = make_input_local(event).position
 
+func _go_back() -> void:
+	if show_help:
+		show_help = false
+	elif show_curses:
+		show_curses = false
+	elif ph == Ph.DEX or ph == Ph.CASTLE or ph == Ph.STARTER:
+		ph = Ph.TITLE
+	elif ph == Ph.PREP:
+		ph = Ph.TITLE
+		sel = {}
+		_say("저장됐어요. 이어하기로 돌아올 수 있어요")
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_go_back()
+
 func _press(p: Vector2) -> void:
+	if ph == Ph.BOOT:
+		if boot_t > 0.5:
+			ph = Ph.TITLE
+		return
 	drag = {}
+	dex_pd = {}
+	# 도감 목록: 눌러서 끌면 스크롤, 그냥 떼면 선택
+	if ph == Ph.DEX and not _modal and _dex_region().has_point(p):
+		dex_pd = {"y": p.y, "s": dex_scroll, "moved": false, "p": p}
+		return
 	for i in range(buttons.size() - 1, -1, -1):
 		var b: Dictionary = buttons[i]
 		if _modal and not b["m"]:
@@ -611,6 +712,16 @@ func _press(p: Vector2) -> void:
 		drag = {"k": "inv", "i": ii, "pos": p, "start": p}
 
 func _release(p: Vector2) -> void:
+	if not dex_pd.is_empty():
+		var pd: Dictionary = dex_pd
+		dex_pd = {}
+		if not pd["moved"]:
+			for i in range(buttons.size() - 1, -1, -1):
+				var b: Dictionary = buttons[i]
+				if b["id"] == "dexsel" and b["rect"].has_point(p) and b["enabled"]:
+					_on_button(b["id"], b["arg"])
+					break
+		return
 	if drag.is_empty():
 		return
 	var d := drag
@@ -700,6 +811,8 @@ func _on_button(id: String, arg: Variant) -> void:
 			game.equip_relic(String(arg))
 		"curses":
 			show_curses = true
+		"exit":
+			_go_back()
 		"curse_ok":
 			show_curses = false
 		"continue":
@@ -716,6 +829,7 @@ func _on_button(id: String, arg: Variant) -> void:
 			ph = Ph.DEX
 			dex_sel = ""
 			dex_tab = 0
+			dex_scroll = 0.0
 		"help":
 			show_help = true
 		"help_ok":
@@ -776,6 +890,7 @@ func _on_button(id: String, arg: Variant) -> void:
 			_say(game.upgrade_slot(sl["r"], sl["s"]))
 		"dextab":
 			dex_tab = int(arg)
+			dex_scroll = 0.0
 			dex_sel = ""
 		"devour":
 			var pair: Array = arg
@@ -794,14 +909,17 @@ func _draw() -> void:
 	if game == null:
 		return
 	var off := Vector2.ZERO
+	_shake_off = Vector2.ZERO
 	if shake > 0:
 		off = Vector2(randf_range(-4, 4), randf_range(-4, 4)) * shake * 2.0
+		_shake_off = off
 		draw_set_transform(off, 0, Vector2.ONE)
 	match ph:
 		Ph.TITLE: _draw_title()
 		Ph.STARTER: _draw_starter()
 		Ph.DEX: _draw_dex()
 		Ph.CASTLE: _draw_castle()
+		Ph.BOOT: _draw_boot()
 		_: _draw_dungeon()
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	if show_help:
@@ -816,20 +934,22 @@ func _draw() -> void:
 func _draw_help() -> void:
 	_modal = true
 	draw_rect(Rect2(0, 0, W, H), Color(0, 0, 0, 0.75))
-	_panel(Rect2(40, 200, 640, 800), C_PANEL, C_GOLD, 22, 3)
-	_text_c("마왕의 곳간 이용법", Vector2(360, 260), 36, C_GOLD)
+	_panel(Rect2(40, 150, 640, 1000), C_PANEL, C_GOLD, 22, 3)
+	_text_c("마왕의 곳간 이용법", Vector2(360, 205), 36, C_GOLD)
 	var tips := ["용사 파티가 아래 입구에서 위쪽 핵(곳간)을 노리고 쳐들어와요. 입구에서 가까운 1방부터 차례로 돌파해요.",
 		"방마다 몬스터를 배치하세요. 끌어서 옮길 수 있고, 방 속성이 같으면 강해지고 상극이면 약해져요.",
 		"쓰러뜨린 용사의 가방에서 전리품을 골라 던전을 키워요. 직업마다 가방 속 물건이 달라요.",
 		"장비는 몬스터에게, 함정은 방 빈 곳에 끌어 놓으세요. 몬스터를 탭하면 정보가 보여요.",
 		"마왕도 던전에서 함께 싸워요! 마왕을 탭해 마석으로 강화하고, 위험하면 뒤쪽 방으로 옮기세요. 쓰러지면 곳간이 흔들려요.",
 		"같은 몬스터 3마리는 ★업, 서로 다른 둘은 조합해서 더 높은 등급이 돼요. 몬스터를 탭하면 버튼이 나와요.",
+		"속성 상성이 있어요. 용암→늪→어둠→얼음→용암 순서로 이겨요. 다음 용사의 속성을 보고 이기는 속성 수하를 배치하세요.",
+		"10웨이브를 막으면 다음 차수가 열려요. 용사가 더 강해지고 새 기술을 쓰며, 던전엔 저주가 걸려요. 판이 끝나면 곳간의 미련을 받아 마왕의 성에서 영구 강화하세요.",
 		"던전이 무너져도 가장 활약한 수하 2마리가 유령이 되어 다음 판에 돌아와요."]
-	var y := 320.0
+	var y := 262.0
 	for i in tips.size():
 		_text("%d." % (i + 1), Vector2(70, y), 24, C_GOLD)
 		y = _para(tips[i], Vector2(110, y), 22, C_TEXT, 540, 32) + 14
-	_btn("help_ok", Rect2(210, 900, 300, 70), "알겠어요", true, C_BTN, 30)
+	_btn("help_ok", Rect2(210, 1060, 300, 70), "알겠어요", true, C_BTN, 30)
 
 func _draw_title() -> void:
 	_text_c(game.cfg["title"], Vector2(360, 120), 66, C_GOLD)
@@ -981,6 +1101,7 @@ func _draw_starter() -> void:
 			_text_c("체력 +%d  공격 +%d" % [int(g["hb"]), int(g["ab"])], Vector2(rc2.get_center().x, rc2.position.y + 202), 16, C_DIM)
 			_area("starter", rc2, idx)
 	_btn("go", Rect2(150, 1170, 420, 84), "이 수하와 시작", starter_sel >= 0, C_BTN, 32)
+	_btn("back", Rect2(20, 1170, 112, 84), "뒤로", true, Color("4a4468"), 26)
 
 func _recipe_of(to: String) -> Dictionary:
 	for rc in game.d["recipes"]:
@@ -991,26 +1112,47 @@ func _recipe_of(to: String) -> Dictionary:
 func _mname(id: String, known: bool) -> String:
 	return game.d["monsters"][id]["name"] if known else "???"
 
+func _dex_region() -> Rect2:
+	if dex_tab == 2:
+		return Rect2(0, 190, W, 986 - 8)
+	return Rect2(0, 146, W, 576)
+
+# 목록이 영역 밖으로 나온 부분을 배경색으로 덮는다
+func _dex_mask(rg: Rect2, content_h: float) -> void:
+	dex_max = maxf(0.0, content_h - rg.size.y)
+	dex_scroll = clampf(dex_scroll, 0.0, dex_max)
+	draw_rect(Rect2(-300, -400, W + 600, rg.position.y + 400), C_BG)
+	draw_rect(Rect2(-300, rg.end.y, W + 600, H + 400), C_BG)
+	if dex_max > 0.0:
+		var th := rg.size.y * rg.size.y / content_h
+		var ty := rg.position.y + (rg.size.y - th) * dex_scroll / dex_max
+		_panel(Rect2(W - 9, ty, 5, th), Color(1, 1, 1, 0.3), Color(0, 0, 0, 0), 3, 0)
+
+func _dex_area(id: String, rc: Rect2, arg: Variant) -> void:
+	var vis := rc.intersection(_dex_region())
+	if vis.has_area():
+		_area(id, vis, arg)
+
 func _draw_dex() -> void:
-	_text_c("도감", Vector2(360, 50), 38, C_GOLD)
 	var mi: Array = game.d["monster_order"]
-	var tabs := ["몬스터 %d/%d" % [game.meta["owned"].size(), mi.size()], "용사 %d/%d" % [game.meta["seen"].size(), game.d["hero_order"].size()],
-		"조합 %d/%d" % [game.meta["recipes"].size(), game.d["recipes"].size()]]
-	for i in 3:
-		_btn("dextab", Rect2(24 + i * 228, 84, 216, 52), tabs[i], true, C_BTN if dex_tab == i else Color("4a4468"), 22, i)
 	if dex_tab == 0:
 		_draw_dex_monsters(mi)
 	elif dex_tab == 1:
 		_draw_dex_heroes()
 	else:
 		_draw_dex_recipes()
+	_text_c("도감", Vector2(360, 50), 38, C_GOLD)
+	var tabs := ["몬스터 %d/%d" % [game.meta["owned"].size(), mi.size()], "용사 %d/%d" % [game.meta["seen"].size(), game.d["hero_order"].size()],
+		"조합 %d/%d" % [game.meta["recipes"].size(), game.d["recipes"].size()]]
+	for i in 3:
+		_btn("dextab", Rect2(24 + i * 228, 84, 216, 52), tabs[i], true, C_BTN if dex_tab == i else Color("4a4468"), 22, i)
 	_btn("back", Rect2(210, 1190, 300, 70), "돌아가기", true, Color("4a4468"), 30)
 
 func _draw_dex_monsters(mi: Array) -> void:
 	for i in mi.size():
 		var id: String = mi[i]
 		var md: Dictionary = game.d["monsters"][id]
-		var rc := Rect2(24 + (i % 4) * 172, 150 + (i / 4) * 114, 164, 106)
+		var rc := Rect2(24 + (i % 4) * 172, 150 + (i / 4) * 114 - dex_scroll, 164, 106)
 		var owned: bool = game.meta["owned"].has(id)
 		var rcol := _rar_col(md["rarity"]) if owned else Color(1, 1, 1, 0.1)
 		_panel(rc, C_PANEL, C_GOLD if dex_sel == id else rcol, 14, 4 if dex_sel == id else 2)
@@ -1022,7 +1164,8 @@ func _draw_dex_monsters(mi: Array) -> void:
 			_ellipse(rc.position + Vector2(82, 40), 24, 24, Color("2a2640"))
 			_text_c("?", rc.position + Vector2(82, 40), 28, C_DIM)
 			_text_c(Rules.rarity_name(md["rarity"], game.cfg), Vector2(rc.get_center().x, rc.end.y - 14), 14, C_DIM)
-		_area("dexsel", rc, id)
+		_dex_area("dexsel", rc, id)
+	_dex_mask(_dex_region(), 150.0 - 146.0 + ceil(mi.size() / 4.0) * 114.0 + 6.0)
 	var py := 740.0
 	_panel(Rect2(24, py, 672, 430), C_PANEL, Color(1, 1, 1, 0.1), 14, 2)
 	if dex_sel != "" and game.d["monsters"].has(dex_sel) and game.meta["owned"].has(dex_sel):
@@ -1032,6 +1175,10 @@ func _draw_dex_monsters(mi: Array) -> void:
 		_chip(_ename(md2["element"]), Rect2(298, py + 20, 70, 28), _ec(md2["element"]).darkened(0.3), 17)
 		_text("체력 %d  공격 %d  간격 %.1f초" % [md2["hp"] * game.cfg["mon_mult"], md2["atk"] * game.cfg["mon_mult"], md2["cd"]], Vector2(44, py + 84), 20, C_DIM)
 		var yy := _para(md2["desc"], Vector2(44, py + 122), 21, C_TEXT, 620, 28)
+		var beat_el: String = game.cfg["beats"][md2["element"]]
+		var weak_el: String = Rules.counter_of(md2["element"], game.cfg)
+		_text("상성: %s 용사에 강하고, %s 용사에 약해요" % [_ename(beat_el), _ename(weak_el)], Vector2(44, yy + 8), 18, C_GREEN)
+		yy += 30.0
 		# 만드는 법
 		var made := _recipe_of(dex_sel)
 		if not made.is_empty():
@@ -1066,7 +1213,7 @@ func _draw_dex_heroes() -> void:
 	var hi: Array = game.d["hero_order"]
 	for i in hi.size():
 		var id2: String = hi[i]
-		var rc2 := Rect2(24 + (i % 4) * 172, 160 + (i / 4) * 138, 164, 126)
+		var rc2 := Rect2(24 + (i % 4) * 172, 154 + (i / 4) * 138 - dex_scroll, 164, 126)
 		var seen: bool = game.meta["seen"].has(id2)
 		_panel(rc2, C_PANEL, C_GOLD if dex_sel == id2 else Color(1, 1, 1, 0.1), 14, 3 if dex_sel == id2 else 2)
 		if seen:
@@ -1075,23 +1222,28 @@ func _draw_dex_heroes() -> void:
 		else:
 			_ellipse(rc2.position + Vector2(82, 50), 24, 30, Color("2a2640"))
 			_text_c("?", rc2.position + Vector2(82, 50), 30, C_DIM)
-		_area("dexsel", rc2, id2)
-	var py := 460.0
-	_panel(Rect2(24, py, 672, 250), C_PANEL, Color(1, 1, 1, 0.1), 14, 2)
+		_dex_area("dexsel", rc2, id2)
+	_dex_mask(_dex_region(), 8.0 + ceil(hi.size() / 4.0) * 138.0 + 6.0)
+	var py := 740.0
+	_panel(Rect2(24, py, 672, 430), C_PANEL, Color(1, 1, 1, 0.1), 14, 2)
 	if dex_sel != "" and game.d["heroes"].has(dex_sel) and game.meta["seen"].has(dex_sel):
 		var hd: Dictionary = game.d["heroes"][dex_sel]
 		_text(hd["name"], Vector2(44, py + 44), 30)
+		_chip(_ename(hd["element"]), Rect2(240, py + 20, 70, 28), _ec(hd["element"]).darkened(0.3), 17)
 		_text("체력 %d  공격 %d  물리 저항 %d%%  마법 저항 %d%%" % [hd["hp"], hd["atk"], hd["phys_res"] * 100, hd["mag_res"] * 100], Vector2(44, py + 84), 20, C_DIM)
 		_para(hd["desc"], Vector2(44, py + 124), 22, C_TEXT, 620, 30)
+		var cs_def: Dictionary = game.d["cycle"]["hero_skills"].get(dex_sel, {})
+		if not cs_def.is_empty():
+			_text("%d차부터 기술: %s" % [int(cs_def["cycle"]), cs_def["name"]], Vector2(44, py + 190), 19, C_RED)
+		_text("추천 수하 속성: %s (이 용사에게 %d%% 더 센 피해)" % [_ename(Rules.counter_of(hd["element"], game.cfg)), int(round((game.cfg["match_up"] - 1.0) * 100))], Vector2(44, py + 226), 18, C_GREEN)
 	else:
 		_text("항목을 눌러 보세요 (아직 만나지 못한 용사는 ?)", Vector2(44, py + 60), 22, C_DIM)
 
 func _draw_dex_recipes() -> void:
 	var rs: Array = game.d["recipes"]
-	_text("두 수하를 합치면 더 높은 등급이 돼요. 한 번 만들면 기록돼요.", Vector2(28, 168), 18, C_DIM)
 	for i in rs.size():
 		var rc: Dictionary = rs[i]
-		var row := Rect2(24, 186 + i * 74, 672, 68)
+		var row := Rect2(24, 196 + i * 74 - dex_scroll, 672, 68)
 		var done: bool = game.meta["recipes"].has(rc["to"])
 		_panel(row, C_PANEL, _rar_col(game.d["monsters"][rc["to"]]["rarity"]) if done else Color(1, 1, 1, 0.1), 12, 2)
 		var oa: bool = done or game.meta["owned"].has(rc["a"])
@@ -1110,6 +1262,14 @@ func _draw_dex_recipes() -> void:
 		_text_c("→", Vector2(405, row.position.y + 34), 28, C_GOLD)
 		if done:
 			_text_c(Rules.rarity_name(game.d["monsters"][rc["to"]]["rarity"], game.cfg), Vector2(650, row.position.y + 34), 15, _rar_col(game.d["monsters"][rc["to"]]["rarity"]))
+	_dex_mask(_dex_region(), 10.0 + rs.size() * 74.0)
+	_text("두 수하를 합치면 더 높은 등급이 돼요. 한 번 만들면 기록돼요.", Vector2(28, 168), 18, C_DIM)
+
+func _wheel_text() -> String:
+	var parts: Array = []
+	for k in game.cfg["beats"]:
+		parts.append("%s→%s" % [_ename(k), _ename(game.cfg["beats"][k])])
+	return " ".join(parts)
 
 func _draw_hud() -> void:
 	_text("웨이브 %d / %d" % [game.run["wave"], game.cfg["final_wave"]], Vector2(24, 46), 30)
@@ -1119,7 +1279,9 @@ func _draw_hud() -> void:
 	var cw := 76.0 + (84.0 if ncurse > 0 else 0.0)
 	_chip(ctxt, Rect2(214, 18, cw, 34), Color("7a3a8a") if ncurse > 0 else Color("4a4468"), 18)
 	_area("curses", Rect2(214, 18, cw, 34))
-	if Rules.is_boss_wave(game.run["wave"], game.d):
+	if ph == Ph.PREP:
+		_btn("exit", Rect2(500, 12, 96, 44), "나가기", true, Color("4a4468"), 20)
+	if Rules.is_boss_wave(game.run["wave"], game.d, int(game.run.get("cycle", 1))):
 		_chip("보스", Rect2(214 + cw + 8, 20, 64, 32), Color("b03a48"), 18)
 	_text("마석 %d" % game.run["mana"], Vector2(0, 46), 28, Color("c9a6ff"), 696, HORIZONTAL_ALIGNMENT_RIGHT)
 	var core_rc := Rect2(20, 74, 680, 70)
@@ -1185,7 +1347,6 @@ func _draw_slot(r: int, s: int, room: Dictionary) -> void:
 				_draw_monster(inst["id"], rc.position + Vector2(43, 52), 66, fl, inst["ghost"])
 				_bar(Rect2(rc.position.x + 6, rc.end.y - 22, rc.size.x - 12, 9), u["hp"] / u["maxhp"], C_GREEN)
 			else:
-				draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 				_text_c("쓰러짐", rc.position + Vector2(43, 70), 16, C_DIM)
 		return
 	if is_drag_src:
@@ -1221,11 +1382,23 @@ func _mon_labels(inst: Dictionary, room: Dictionary, rc: Rect2) -> void:
 		_text("유령", rc.position + Vector2(30, 29), 13, Color("9fd8ff"))
 
 func _draw_dungeon() -> void:
-	_draw_hud()
-	for r in game.run["rooms"].size():
-		_draw_room(r)
-	_draw_entrance()
-	_draw_battle_actors()
+	if cam_z > 1.003:
+		# 전투 카메라: 던전을 확대해서 보여주고, 위/아래 정보 영역은 그 위에 덮어 그린다
+		draw_set_transform_matrix(Transform2D(Vector2(cam_z, 0), Vector2(0, cam_z), CAM_C - cam_f * cam_z + _shake_off))
+		for r in game.run["rooms"].size():
+			_draw_room(r)
+		_draw_entrance()
+		_draw_battle_actors()
+		draw_set_transform(_shake_off, 0, Vector2.ONE)
+		draw_rect(Rect2(-300, -400, W + 600, 150.0 + 400.0), C_BG)
+		draw_rect(Rect2(-300, 940, W + 600, H + 400), C_BG)
+		_draw_hud()
+	else:
+		_draw_hud()
+		for r in game.run["rooms"].size():
+			_draw_room(r)
+		_draw_entrance()
+		_draw_battle_actors()
 	if ph == Ph.PREP:
 		_draw_bench_inv()
 		_draw_info()
@@ -1253,6 +1426,9 @@ func _draw_party_panel() -> void:
 	_text("용사 파티", Vector2(38, 976), 24, C_GOLD)
 	_text("경과 %.0f초" % sim.time, Vector2(0, 976), 20, C_DIM, 664, HORIZONTAL_ALIGNMENT_RIGHT)
 	var y := 996.0
+	if sim.heroes.size() > 5:
+		_draw_party_compact()
+		return
 	for h in sim.heroes:
 		var hd: Dictionary = game.d["heroes"][h["id"]]
 		var alive: bool = h["alive"]
@@ -1266,6 +1442,31 @@ func _draw_party_panel() -> void:
 			_chip("둔화", Rect2(590, y + 4, 56, 24), Color("4a8ab8"), 15)
 		y += 36.0
 
+func _draw_party_compact() -> void:
+	for i in sim.heroes.size():
+		var h: Dictionary = sim.heroes[i]
+		var hd: Dictionary = game.d["heroes"][h["id"]]
+		var alive: bool = h["alive"]
+		var x0: float = 34.0 + float(i / 5) * 336.0
+		var y: float = 1000.0 + float(i % 5) * 34.0
+		_draw_hero(h["id"], Vector2(x0 + 14, y + 14), 26)
+		_text(hd["name"], Vector2(x0 + 36, y + 20), 17, C_TEXT if alive else C_DIM)
+		_bar(Rect2(x0 + 118, y + 6, 140, 14), h["hp"] / h["maxhp"] if alive else 0.0, C_RED)
+		var tag := "쓰러짐"
+		if alive:
+			tag = "중독" if h["poison_t"] > 0 else ("둔화" if h["slow_t"] > 0 else "%d" % ceil(h["hp"]))
+		_text(tag, Vector2(x0 + 266, y + 20), 15, C_DIM)
+
+func _draw_boot() -> void:
+	var a := clampf(boot_t * 2.0, 0.0, 1.0)
+	_text_c(game.cfg["title"], Vector2(360, 500), 76, Color(C_GOLD.r, C_GOLD.g, C_GOLD.b, a))
+	_text_c("용사의 가방을 털어 던전을 키우는 마왕 이야기", Vector2(360, 576), 22, Color(C_DIM.r, C_DIM.g, C_DIM.b, a))
+	var tips := ["곳간을 정리하는 중...", "마왕이 잠에서 깨는 중...", "수하들이 알에서 나오는 중...", "용사들이 몰려오는 중..."]
+	var frac := clampf(boot_t / 2.4, 0.0, 1.0)
+	_bar(Rect2(160, 760, 400, 18), frac, C_GOLD)
+	_text_c(tips[mini(int(frac * tips.size()), tips.size() - 1)], Vector2(360, 806), 22, C_DIM)
+	_text_c("화면을 누르면 건너뛰어요", Vector2(360, 1180), 18, Color(1, 1, 1, 0.3 * a))
+
 func _draw_entrance() -> void:
 	var rc := entrance_rect()
 	_panel(rc, Color("1d1a2c"), Color(1, 1, 1, 0.12), 10, 2)
@@ -1274,10 +1475,11 @@ func _draw_entrance() -> void:
 		var x := 120.0
 		_text("다음 용사:", Vector2(x - 4, rc.position.y + 28), 18, C_DIM)
 		x += 96
-		for e in game.d["waves"][game.run["wave"] - 1]:
+		for e in Rules.wave_heroes(game.run["wave"], int(game.run.get("cycle", 1)), game.d):
 			_draw_hero(e[0], Vector2(x + 14, rc.position.y + 22), 30)
-			_text("×%d" % int(e[1]), Vector2(x + 34, rc.position.y + 28), 18, C_TEXT)
-			x += 82
+			draw_circle(Vector2(x + 2, rc.position.y + 36), 5, _ec(game.d["heroes"][e[0]]["element"]))
+			_text("×%d" % int(e[1]), Vector2(x + 32, rc.position.y + 28), 17, C_TEXT)
+			x += 66
 
 func _draw_battle_actors() -> void:
 	if ph != Ph.BATTLE and not (ph == Ph.LOOT or ph == Ph.OVER or ph == Ph.CLEAR) or sim == null:
@@ -1458,11 +1660,11 @@ func _draw_info() -> void:
 	else:
 		_text("웨이브 %d 예고" % game.run["wave"], Vector2(x, y + 38), 28)
 		var names: Array = []
-		for e in game.d["waves"][game.run["wave"] - 1]:
-			names.append("%s×%d" % [game.d["heroes"][e[0]]["name"], int(e[1])])
-		_text(" ".join(names), Vector2(x, y + 76), 22, C_TEXT)
-		_para(Rules.wave_hint(game.run["wave"], game.d, int(game.run.get("cycle", 1))), Vector2(x, y + 112), 19, C_GOLD, 640, 26)
-		_text("몬스터/방/칸/아이템을 탭하면 자세히 보여요. 끌어서 옮기세요.", Vector2(x, y + 200), 16, C_DIM)
+		for e in Rules.wave_heroes(game.run["wave"], int(game.run.get("cycle", 1)), game.d):
+			names.append("%s(%s)×%d" % [game.d["heroes"][e[0]]["name"], _ename(game.d["heroes"][e[0]]["element"]), int(e[1])])
+		_para(" ".join(names), Vector2(x, y + 70), 19, C_TEXT, 640, 24)
+		_para(Rules.wave_hint(game.run["wave"], game.d, int(game.run.get("cycle", 1))), Vector2(x, y + 124), 18, C_GOLD, 640, 24)
+		_text("상성: " + _wheel_text() + "  (화살표 = 이긴다)", Vector2(x, y + 214), 15, C_DIM)
 
 func _draw_loot() -> void:
 	_modal = true

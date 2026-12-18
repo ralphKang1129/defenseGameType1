@@ -511,6 +511,54 @@ func new_feature_tests() -> void:
 	sd.done = true
 	g.finish_battle(sd)
 	check(g.run["over"] and g.meta["cycle"] == 3 and g.meta["regret"] == Rules.cycle_reward(false, 2, 4, d) and g.meta["regret"] > 0, "패배: 차수 유지 + 웨이브 비례 보상")
+	# 데이터 검증: 모든 몬스터/용사가 필수 항목을 갖는다 (빠지면 실행 중 오류가 난다)
+	var mkeys: Array = ["id", "name", "glyph", "element", "hp", "atk", "cd", "dtype", "color", "trait", "rarity", "desc", "prey", "look"]
+	var bad_m := ""
+	for mid in d["monster_order"]:
+		for k in mkeys:
+			if not d["monsters"][mid].has(k):
+				bad_m += mid + "." + k + " "
+	check(bad_m == "", "몬스터 필수 항목 누락 없음 " + bad_m)
+	var hkeys: Array = ["id", "name", "glyph", "hp", "atk", "cd", "phys_res", "mag_res", "dtype", "skill", "color", "desc", "loot", "gear", "element"]
+	var bad_h := ""
+	for hid in d["hero_order"]:
+		for k in hkeys:
+			if not d["heroes"][hid].has(k):
+				bad_h += hid + "." + k + " "
+	check(bad_h == "", "용사 필수 항목 누락 없음 " + bad_h)
+	# 상성
+	check(Rules.matchup("lava", "swamp", cfg) == cfg["match_up"] and Rules.matchup("swamp", "lava", cfg) == cfg["match_down"] and Rules.matchup("lava", "dark", cfg) == 1.0 and Rules.matchup("lava", "lava", cfg) == 1.0, "속성 상성: 이기면 유리/지면 불리/나머지 보통")
+	check(Rules.counter_of("lava", cfg) == "ice" and Rules.counter_of("ice", cfg) == "dark", "용사 속성을 이기는 수하 속성")
+	fresh()
+	var sm: Sim = Sim.new()
+	sm.setup(g.d, g.run, 1, 1.0)
+	var mu: Dictionary = sm.rooms[0]["mons"][0]
+	var hh: Dictionary = sm.heroes[0]
+	hh["hp"] = 100000.0
+	hh["maxhp"] = 100000.0
+	mu["atk"] = 50.0
+	hh["phys_res"] = 0.0
+	hh["mag_res"] = 0.0
+	mu["dtype"] = "phys"
+	mu["el"] = "lava"
+	hh["el"] = "swamp"
+	var hp0: float = hh["hp"]
+	sm._hit_hero(mu, hh, 1.0)
+	var dmg_up: float = hp0 - hh["hp"]
+	hh["hp"] = hp0
+	hh["el"] = "ice"
+	sm._hit_hero(mu, hh, 1.0)
+	var dmg_down: float = hp0 - hh["hp"]
+	check(dmg_up > dmg_down * 1.5, "상성 유리한 수하가 훨씬 아프게 때린다")
+	# 차수에 따라 정예 용사가 추가된다
+	check(Rules.wave_heroes(4, 1, d).size() == d["waves"][3].size(), "1차: 기본 편성 그대로")
+	var w4: Array = Rules.wave_heroes(4, 2, d)
+	check(w4.any(func(e): return e[0] == "hero_berserker"), "2차 4웨이브: 광전사 추가")
+	check(Rules.is_boss_wave(10, d, 5) and Rules.wave_heroes(10, 5, d).any(func(e): return e[0] == "boss_hero_slayer"), "5차 10웨이브: 용살자 보스 추가")
+	var tot: int = 0
+	for hid in d["hero_order"]:
+		tot += 1
+	check(tot >= 14, "용사 종류가 충분하다")
 	# 이어하기: 판을 저장했다가 그대로 복원 (정수/실수 형 유지)
 	var St: GDScript = load("res://scripts/core/save_store.gd")
 	St.run_path = "user://test_run.sav"

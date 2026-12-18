@@ -1,47 +1,421 @@
 {
  "currency": "곳간의 미련",
  "ending_cycle": 7,
- "hero_gain": 0.1,
- "reward": {"defeat_per_wave": 3.0, "defeat_cycle_gain": 0.15, "clear_base": 60, "clear_cycle": 15},
+ "hero_gain": 0.05,
+ "reward": {
+  "defeat_per_wave": 3.0,
+  "defeat_cycle_gain": 0.15,
+  "clear_base": 60,
+  "clear_cycle": 15
+ },
  "curses": [
-  {"id": "el", "name": "속성 쇠약", "desc": "한 속성의 수하가 20% 약해진다"},
-  {"id": "mana", "name": "곳간 도둑", "desc": "시작 마석 -1, 전리품 마석 -1"},
-  {"id": "trap", "name": "녹슨 함정", "desc": "함정 효과 -30%"},
-  {"id": "leak", "name": "약탈 심화", "desc": "핵이 받는 피해 +25%"},
-  {"id": "lord", "name": "흐려진 기억", "desc": "마왕 능력 -15%"},
-  {"id": "heal", "name": "시든 곳간", "desc": "웨이브 후 핵 회복 절반"}
+  {
+   "id": "el",
+   "name": "속성 쇠약",
+   "desc": "한 속성의 수하가 20% 약해진다"
+  },
+  {
+   "id": "mana",
+   "name": "곳간 도둑",
+   "desc": "시작 마석 -1, 전리품 마석 -1"
+  },
+  {
+   "id": "trap",
+   "name": "녹슨 함정",
+   "desc": "함정 효과 -30%"
+  },
+  {
+   "id": "leak",
+   "name": "약탈 심화",
+   "desc": "핵이 받는 피해 +25%"
+  },
+  {
+   "id": "lord",
+   "name": "흐려진 기억",
+   "desc": "마왕 능력 -15%"
+  },
+  {
+   "id": "heal",
+   "name": "시든 곳간",
+   "desc": "웨이브 후 핵 회복 절반"
+  }
  ],
  "castle": [
-  {"id": "core", "name": "튼튼한 곳간", "desc": "핵 체력 +4", "max": 5, "cost": [10, 15, 20, 30, 40]},
-  {"id": "mana", "name": "비상금", "desc": "시작 마석 +1", "max": 4, "cost": [10, 20, 30, 45]},
-  {"id": "train", "name": "수하 훈련", "desc": "모든 수하 능력 +4%", "max": 5, "cost": [15, 20, 30, 40, 55]},
-  {"id": "loot", "name": "넓은 가방", "desc": "전리품 후보 +1", "max": 2, "cost": [30, 60]},
-  {"id": "trap", "name": "함정 정비", "desc": "함정 효과 +10%", "max": 3, "cost": [15, 25, 40]},
-  {"id": "heal", "name": "곳간 수리", "desc": "웨이브 후 핵 회복 +2", "max": 3, "cost": [10, 20, 30]},
-  {"id": "lord_start", "name": "마왕의 단련", "desc": "마왕 시작 레벨 +1", "max": 3, "cost": [20, 35, 55]},
-  {"id": "lord_skill", "name": "스킬 숙련", "desc": "마왕 스킬 효과 +20%", "max": 3, "cost": [20, 35, 55]}
+  {
+   "id": "core",
+   "name": "튼튼한 곳간",
+   "desc": "핵 체력 +4",
+   "max": 5,
+   "cost": [
+    10,
+    15,
+    20,
+    30,
+    40
+   ]
+  },
+  {
+   "id": "mana",
+   "name": "비상금",
+   "desc": "시작 마석 +1",
+   "max": 4,
+   "cost": [
+    10,
+    20,
+    30,
+    45
+   ]
+  },
+  {
+   "id": "train",
+   "name": "수하 훈련",
+   "desc": "모든 수하 능력 +4%",
+   "max": 5,
+   "cost": [
+    15,
+    20,
+    30,
+    40,
+    55
+   ]
+  },
+  {
+   "id": "loot",
+   "name": "넓은 가방",
+   "desc": "전리품 후보 +1",
+   "max": 2,
+   "cost": [
+    30,
+    60
+   ]
+  },
+  {
+   "id": "trap",
+   "name": "함정 정비",
+   "desc": "함정 효과 +10%",
+   "max": 3,
+   "cost": [
+    15,
+    25,
+    40
+   ]
+  },
+  {
+   "id": "heal",
+   "name": "곳간 수리",
+   "desc": "웨이브 후 핵 회복 +2",
+   "max": 3,
+   "cost": [
+    10,
+    20,
+    30
+   ]
+  },
+  {
+   "id": "lord_start",
+   "name": "마왕의 단련",
+   "desc": "마왕 시작 레벨 +1",
+   "max": 3,
+   "cost": [
+    20,
+    35,
+    55
+   ]
+  },
+  {
+   "id": "lord_skill",
+   "name": "스킬 숙련",
+   "desc": "마왕 스킬 효과 +20%",
+   "max": 3,
+   "cost": [
+    20,
+    35,
+    55
+   ]
+  }
  ],
  "relics": [
-  {"id": "relic_key", "name": "곳간 열쇠", "desc": "전리품 후보 +1", "cost": 30},
-  {"id": "relic_crown", "name": "마왕의 왕관", "desc": "마왕 능력 +25%", "cost": 40},
-  {"id": "relic_egg", "name": "불사의 알", "desc": "시작 때 말랑이 1마리가 대기석에", "cost": 25},
-  {"id": "relic_wall", "name": "철벽 곳간", "desc": "핵이 받는 피해 -20%", "cost": 45},
-  {"id": "relic_pouch", "name": "마석 주머니", "desc": "웨이브마다 마석 +1", "cost": 50},
-  {"id": "relic_hammer", "name": "대장장이의 망치", "desc": "시작 때 +1 강화 검 지급", "cost": 30},
-  {"id": "relic_charm", "name": "속성 부적", "desc": "같은 속성 공명 +50%", "cost": 40}
+  {
+   "id": "relic_key",
+   "name": "곳간 열쇠",
+   "desc": "전리품 후보 +1",
+   "cost": 30
+  },
+  {
+   "id": "relic_crown",
+   "name": "마왕의 왕관",
+   "desc": "마왕 능력 +25%",
+   "cost": 40
+  },
+  {
+   "id": "relic_egg",
+   "name": "불사의 알",
+   "desc": "시작 때 말랑이 1마리가 대기석에",
+   "cost": 25
+  },
+  {
+   "id": "relic_wall",
+   "name": "철벽 곳간",
+   "desc": "핵이 받는 피해 -20%",
+   "cost": 45
+  },
+  {
+   "id": "relic_pouch",
+   "name": "마석 주머니",
+   "desc": "웨이브마다 마석 +1",
+   "cost": 50
+  },
+  {
+   "id": "relic_hammer",
+   "name": "대장장이의 망치",
+   "desc": "시작 때 +1 강화 검 지급",
+   "cost": 30
+  },
+  {
+   "id": "relic_charm",
+   "name": "속성 부적",
+   "desc": "같은 속성 공명 +50%",
+   "cost": 40
+  }
  ],
  "hero_skills": {
-  "hero_warrior": {"cycle": 2, "name": "방패 돌진", "kind": "stun", "period": 9.0, "windup": 1.0, "dur": 2.5, "hint": "전사: 방패 돌진(가장 센 수하 기절)"},
-  "hero_mage": {"cycle": 2, "name": "화염구", "kind": "aoe", "period": 10.0, "windup": 1.2, "mult": 1.6, "hint": "마법사: 화염구(방 전체 큰 피해)"},
-  "hero_rogue": {"cycle": 3, "name": "암습", "kind": "assassinate", "period": 8.0, "windup": 0.8, "mult": 3.0, "hint": "도적: 암습(약한 수하 일격)"},
-  "hero_cleric": {"cycle": 3, "name": "성스러운 빛", "kind": "heal_all", "period": 11.0, "windup": 1.0, "pct": 0.25, "hint": "성직자: 성스러운 빛(파티 회복)"},
-  "hero_archer": {"cycle": 3, "name": "저격", "kind": "snipe", "period": 9.0, "windup": 1.2, "mult": 2.5, "hint": "궁수: 저격(가장 센 수하 노림)"},
-  "hero_knight": {"cycle": 4, "name": "위압의 함성", "kind": "weaken", "period": 11.0, "windup": 1.0, "dur": 4.0, "mult": 0.75, "hint": "기사: 위압의 함성(수하 공격 약화)"},
-  "boss_hero_king": {"cycle": 4, "name": "광폭화", "kind": "enrage", "hint": "용사왕: 체력 절반에서 광폭화"},
-  "boss_hero_saint": {"cycle": 4, "name": "광폭화", "kind": "enrage", "hint": "성녀: 체력 절반에서 광폭화"}
+  "hero_warrior": {
+   "cycle": 2,
+   "name": "방패 돌진",
+   "kind": "stun",
+   "period": 9.0,
+   "windup": 1.0,
+   "dur": 2.5,
+   "hint": "전사: 방패 돌진(가장 센 수하 기절)"
+  },
+  "hero_mage": {
+   "cycle": 2,
+   "name": "화염구",
+   "kind": "aoe",
+   "period": 10.0,
+   "windup": 1.2,
+   "mult": 1.6,
+   "hint": "마법사: 화염구(방 전체 큰 피해)"
+  },
+  "hero_rogue": {
+   "cycle": 3,
+   "name": "암습",
+   "kind": "assassinate",
+   "period": 8.0,
+   "windup": 0.8,
+   "mult": 3.0,
+   "hint": "도적: 암습(약한 수하 일격)"
+  },
+  "hero_cleric": {
+   "cycle": 3,
+   "name": "성스러운 빛",
+   "kind": "heal_all",
+   "period": 11.0,
+   "windup": 1.0,
+   "pct": 0.25,
+   "hint": "성직자: 성스러운 빛(파티 회복)"
+  },
+  "hero_archer": {
+   "cycle": 3,
+   "name": "저격",
+   "kind": "snipe",
+   "period": 9.0,
+   "windup": 1.2,
+   "mult": 2.5,
+   "hint": "궁수: 저격(가장 센 수하 노림)"
+  },
+  "hero_knight": {
+   "cycle": 4,
+   "name": "위압의 함성",
+   "kind": "weaken",
+   "period": 11.0,
+   "windup": 1.0,
+   "dur": 4.0,
+   "mult": 0.75,
+   "hint": "기사: 위압의 함성(수하 공격 약화)"
+  },
+  "boss_hero_king": {
+   "cycle": 4,
+   "name": "광폭화",
+   "kind": "enrage",
+   "hint": "용사왕: 체력 절반에서 광폭화"
+  },
+  "boss_hero_saint": {
+   "cycle": 4,
+   "name": "광폭화",
+   "kind": "enrage",
+   "hint": "성녀: 체력 절반에서 광폭화"
+  },
+  "hero_berserker": {
+   "cycle": 2,
+   "name": "광란",
+   "kind": "enrage",
+   "hint": "광전사: 체력이 줄면 광란"
+  },
+  "hero_paladin": {
+   "cycle": 3,
+   "name": "치유의 방패",
+   "kind": "heal_all",
+   "period": 12.0,
+   "windup": 1.0,
+   "pct": 0.15,
+   "hint": "성기사: 치유의 방패(파티 소량 회복)"
+  },
+  "hero_assassin": {
+   "cycle": 3,
+   "name": "급소 찌르기",
+   "kind": "assassinate",
+   "period": 7.0,
+   "windup": 0.8,
+   "mult": 3.5,
+   "hint": "암살자: 급소 찌르기(약한 수하 일격)"
+  },
+  "hero_archmage": {
+   "cycle": 4,
+   "name": "운석",
+   "kind": "aoe",
+   "period": 9.0,
+   "windup": 1.4,
+   "mult": 2.0,
+   "hint": "대마법사: 운석(방 전체 큰 피해)"
+  },
+  "hero_priest": {
+   "cycle": 4,
+   "name": "대치유",
+   "kind": "heal_all",
+   "period": 10.0,
+   "windup": 1.0,
+   "pct": 0.3,
+   "hint": "대사제: 대치유(파티 회복)"
+  },
+  "hero_ranger": {
+   "cycle": 5,
+   "name": "관통 사격",
+   "kind": "snipe",
+   "period": 8.0,
+   "windup": 1.0,
+   "mult": 3.0,
+   "hint": "레인저: 관통 사격(가장 센 수하)"
+  },
+  "boss_hero_slayer": {
+   "cycle": 1,
+   "name": "광폭화",
+   "kind": "enrage",
+   "hint": "용살자: 체력 절반에서 광폭화"
+  },
+  "boss_hero_sage": {
+   "cycle": 1,
+   "name": "광폭화",
+   "kind": "enrage",
+   "hint": "대현자: 체력 절반에서 광폭화"
+  }
  },
  "ending": {
   "title": "회귀의 끝",
-  "lines": ["일곱 번째 원정대가 빈손으로 돌아갔다.", "곳간은 이제 누구도 빼앗을 수 없다.", "마왕은 처음으로 늦잠을 잤다.", "…그러나 용사들은 아직 포기하지 않았다."]
- }
+  "lines": [
+   "일곱 번째 원정대가 빈손으로 돌아갔다.",
+   "곳간은 이제 누구도 빼앗을 수 없다.",
+   "마왕은 처음으로 늦잠을 잤다.",
+   "…그러나 용사들은 아직 포기하지 않았다."
+  ]
+ },
+ "extra_heroes": [
+  {
+   "cycle": 2,
+   "waves": [
+    7,
+    9
+   ],
+   "add": [
+    [
+     "hero_berserker",
+     1
+    ]
+   ]
+  },
+  {
+   "cycle": 3,
+   "waves": [
+    8
+   ],
+   "add": [
+    [
+     "hero_paladin",
+     1
+    ]
+   ]
+  },
+  {
+   "cycle": 3,
+   "waves": [
+    10
+   ],
+   "add": [
+    [
+     "hero_assassin",
+     1
+    ]
+   ]
+  },
+  {
+   "cycle": 4,
+   "waves": [
+    9
+   ],
+   "add": [
+    [
+     "hero_archmage",
+     1
+    ]
+   ]
+  },
+  {
+   "cycle": 4,
+   "waves": [
+    10
+   ],
+   "add": [
+    [
+     "hero_priest",
+     1
+    ]
+   ]
+  },
+  {
+   "cycle": 5,
+   "waves": [
+    8
+   ],
+   "add": [
+    [
+     "hero_ranger",
+     1
+    ]
+   ]
+  },
+  {
+   "cycle": 6,
+   "waves": [
+    10
+   ],
+   "add": [
+    [
+     "boss_hero_slayer",
+     1
+    ]
+   ]
+  },
+  {
+   "cycle": 7,
+   "waves": [
+    5
+   ],
+   "add": [
+    [
+     "boss_hero_sage",
+     1
+    ]
+   ]
+  }
+ ]
 }

@@ -162,8 +162,45 @@ static func hero_scale(wave: int, cfg: Dictionary) -> float:
 		sc *= ease_[wave - 1]
 	return sc
 
-static func is_boss_wave(wave: int, d: Dictionary) -> bool:
+# 웨이브에 나오는 용사 [id, 수] 목록. 차수가 오르면 정예 용사가 추가된다.
+static func wave_heroes(wave: int, cycle: int, d: Dictionary) -> Array:
+	var out: Array = []
 	for e in d["waves"][wave - 1]:
+		out.append([e[0], int(e[1])])
+	for ex in d["cycle"].get("extra_heroes", []):
+		var hit := false
+		for w in ex["waves"]:
+			if int(w) == wave:
+				hit = true
+		if cycle >= int(ex["cycle"]) and hit:
+			for a in ex["add"]:
+				var found := false
+				for o in out:
+					if o[0] == a[0]:
+						o[1] += int(a[1])
+						found = true
+				if not found:
+					out.append([a[0], int(a[1])])
+	return out
+
+# 상성: 공격 속성이 방어 속성을 이기면 유리, 지면 불리
+static func matchup(att: String, def: String, cfg: Dictionary) -> float:
+	var b: Dictionary = cfg["beats"]
+	if b.get(att, "") == def:
+		return cfg["match_up"]
+	if b.get(def, "") == att:
+		return cfg["match_down"]
+	return 1.0
+
+# 해당 속성 용사를 이기는 수하 속성
+static func counter_of(el: String, cfg: Dictionary) -> String:
+	for k in cfg["beats"]:
+		if cfg["beats"][k] == el:
+			return k
+	return ""
+
+static func is_boss_wave(wave: int, d: Dictionary, cycle: int = 1) -> bool:
+	for e in wave_heroes(wave, cycle, d):
 		if d["heroes"][e[0]].get("boss", false):
 			return true
 	return false
@@ -172,15 +209,31 @@ static func is_boss_wave(wave: int, d: Dictionary) -> bool:
 static func wave_hint(wave: int, d: Dictionary, cycle: int = 1) -> String:
 	var parts: Array = []
 	var seen := {}
-	for e in d["waves"][wave - 1]:
+	for e in wave_heroes(wave, cycle, d):
 		seen[e[0]] = true
-	if seen.has("hero_warrior") or seen.has("hero_knight"):
+	var cfg: Dictionary = d["cfg"]
+	var els := {}
+	for hid in seen:
+		els[d["heroes"][hid]["element"]] = true
+	var cn: Array = []
+	for el in els:
+		cn.append("%s(%s 용사)" % [cfg["elements"][counter_of(el, cfg)]["name"], cfg["elements"][el]["name"]])
+	parts.append("상성 추천: " + ", ".join(cn))
+	if seen.has("hero_warrior") or seen.has("hero_knight") or seen.has("hero_paladin"):
 		parts.append("물리 저항 → 마법·마도서")
 	if seen.has("hero_mage"):
 		parts.append("마법사: 방 전체 공격")
 	if seen.has("hero_rogue"):
 		parts.append("도적: 함정 해제")
-	if seen.has("hero_cleric") or seen.has("boss_hero_saint"):
+	if seen.has("hero_berserker"):
+		parts.append("광전사: 다칠수록 강해짐")
+	if seen.has("hero_assassin") or seen.has("hero_ranger"):
+		parts.append("암살자·레인저: 약한 수하 저격")
+	if seen.has("hero_archmage"):
+		parts.append("대마법사: 방 전체 공격")
+	if seen.has("hero_paladin"):
+		parts.append("성기사: 물리·마법 모두 강함")
+	if seen.has("hero_cleric") or seen.has("boss_hero_saint") or seen.has("hero_priest"):
 		parts.append("회복: 빨리 처치")
 	if seen.has("hero_archer"):
 		parts.append("궁수: 약한 몬스터 저격")

@@ -17,6 +17,7 @@ var trap_mult := 1.0
 var events: Array = []
 var _uid := 0
 var saint_revive := 0
+const Rules := preload("res://scripts/core/rules.gd")
 var mods: Dictionary = {}
 var cycle := 1
 
@@ -26,7 +27,6 @@ func setup(d_: Dictionary, run: Dictionary, wave: int, trap_mult_: float = 1.0) 
 	trap_mult = trap_mult_
 	mods = run.get("mods", {})
 	cycle = int(run.get("cycle", 1))
-	var Rules := preload("res://scripts/core/rules.gd")
 	for r in run["rooms"].size():
 		var room: Dictionary = run["rooms"][r]
 		var units: Array = []
@@ -38,14 +38,14 @@ func setup(d_: Dictionary, run: Dictionary, wave: int, trap_mult_: float = 1.0) 
 			_uid += 1
 			units.append({"uid": _uid, "inst": inst, "id": inst["id"], "room": r, "slot": s, "hp": st["hp"], "maxhp": st["hp"],
 				"atk": st["atk"], "cd": st["cd"], "t": st["cd"] * (0.5 + 0.1 * s), "dtype": st["dtype"], "regen": st["regen"],
-				"trait": d["monsters"][inst["id"]]["trait"], "dealt": 0.0, "kills": 0, "alive": true,
+				"trait": d["monsters"][inst["id"]]["trait"], "el": d["monsters"][inst["id"]]["element"], "dealt": 0.0, "kills": 0, "alive": true,
 				"revived": false, "ghost": inst["ghost"]})
 			var u: Dictionary = units[units.size() - 1]
 			u["lord_skill"] = d["overlords"][inst["id"]]["skill"] if inst.get("lord", false) else ""
 			u["revive"] = cfg["ghost_revive_hp"] if inst["ghost"] else (cfg["phoenix_revive_hp"] if u["trait"] == "phoenix" else 0.0)
 		rooms.append({"el": room["el"], "trap": room["trap"], "mons": units})
 	var g := Rules.hero_scale(wave, cfg) * float(mods.get("hero_mult", 1.0))
-	for e in d["waves"][wave - 1]:
+	for e in Rules.wave_heroes(wave, cycle, d):
 		var hd: Dictionary = d["heroes"][e[0]]
 		for n in int(e[1]):
 			_uid += 1
@@ -53,7 +53,7 @@ func setup(d_: Dictionary, run: Dictionary, wave: int, trap_mult_: float = 1.0) 
 			heroes.append({"uid": _uid, "id": e[0], "skill": hd["skill"], "hp": hp, "maxhp": hp, "atk": hd["atk"] * g,
 				"cd": hd["cd"], "t": hd["cd"] * (0.6 + 0.12 * n), "dtype": hd["dtype"], "phys_res": hd["phys_res"],
 				"mag_res": hd["mag_res"], "alive": true, "poison_t": 0.0, "slow_t": 0.0, "skill_t": 2.0, "g": g,
-				"killed_by": -1, "cs": Rules.hero_cs(e[0], cycle, d), "cs_t": 0.0, "cast": 0.0, "enraged": false})
+				"killed_by": -1, "el": hd["element"], "cs": Rules.hero_cs(e[0], cycle, d), "cs_t": 0.0, "cast": 0.0, "enraged": false})
 			var hh: Dictionary = heroes[heroes.size() - 1]
 			if not hh["cs"].is_empty() and hh["cs"].has("period"):
 				hh["cs_t"] = hh["cs"]["period"] * (0.7 + 0.15 * n)
@@ -112,6 +112,7 @@ func _hit_hero(m: Dictionary, h: Dictionary, mult: float) -> void:
 		dmg *= m["weak_mult"]
 	if m["trait"] == "rogue_bane" and h["skill"] == "disarm":
 		dmg *= 1.5
+	dmg *= Rules.matchup(m["el"], h["el"], cfg)
 	dmg = maxf(1.0, dmg * (1.0 - _res(h, m["dtype"])))
 	h["hp"] -= dmg
 	m["dealt"] += dmg
@@ -127,7 +128,9 @@ func _hit_hero(m: Dictionary, h: Dictionary, mult: float) -> void:
 		_kill_hero(h, m)
 
 func _hit_mon(h: Dictionary, m: Dictionary, mult: float) -> void:
-	var dmg: float = h["atk"] * mult * _rally()
+	var dmg: float = h["atk"] * mult * _rally() * Rules.matchup(h["el"], m["el"], cfg)
+	if h["skill"] == "rage":
+		dmg *= 1.0 + (1.0 - h["hp"] / h["maxhp"]) * 0.8
 	if m["trait"] == "magres" and h["dtype"] == "magic":
 		dmg *= 0.5
 	elif m["trait"] == "physres" and h["dtype"] == "phys":

@@ -549,7 +549,8 @@
    "mouth": "smile",
    "fx": "snow",
    "acc": "ffffff"
-  }
+  },
+  "prey": false
  },
  {
   "id": "mon_vampire",
@@ -575,7 +576,8 @@
    "eyes": "slit",
    "ecol": "ff5a7a",
    "mouth": "fangs"
-  }
+  },
+  "prey": false
  },
  {
   "id": "mon_toxfrog",
@@ -601,7 +603,8 @@
    "ecol": "d8ff8a",
    "mouth": "tongue",
    "fx": "spores"
-  }
+  },
+  "prey": false
  },
  {
   "id": "mon_glacier",
@@ -628,7 +631,8 @@
    "ecol": "8fd8ff",
    "mouth": "line",
    "fx": "snow"
-  }
+  },
+  "prey": false
  },
  {
   "id": "mon_treasuregolem",
@@ -654,7 +658,8 @@
    "eyes": "glow",
    "ecol": "ffe07a",
    "mouth": "grin"
-  }
+  },
+  "prey": false
  },
  {
   "id": "mon_storm",
@@ -680,7 +685,8 @@
    "ecol": "ffffaa",
    "mouth": "grin",
    "fx": "snow"
-  }
+  },
+  "prey": false
  },
  {
   "id": "mon_count",
@@ -706,7 +712,8 @@
    "ecol": "ff5a7a",
    "mouth": "fangs",
    "fx": "souls"
-  }
+  },
+  "prey": false
  },
  {
   "id": "mon_titan",
@@ -734,7 +741,8 @@
    "ecol": "ffe07a",
    "mouth": "grin",
    "fx": "embers"
-  }
+  },
+  "prey": false
  },
  {
   "id": "mon_deathknight",
@@ -761,7 +769,8 @@
    "ecol": "8fd8ff",
    "mouth": "none",
    "fx": "snow"
-  }
+  },
+  "prey": false
  },
  {
   "id": "mon_witch",
@@ -787,7 +796,8 @@
    "ecol": "8aff6a",
    "mouth": "grin",
    "fx": "spores"
-  }
+  },
+  "prey": false
  },
  {
   "id": "mon_abyss",
@@ -815,7 +825,8 @@
    "ecol": "ff3a5a",
    "mouth": "grin",
    "fx": "souls"
-  }
+  },
+  "prey": false
  },
  {
   "id": "mon_fairy",
@@ -840,6 +851,7 @@
    "eyes": "cute",
    "mouth": "smile",
    "fx": "embers"
-  }
+  },
+  "prey": false
  }
 ]
