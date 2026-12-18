@@ -554,6 +554,9 @@ func _input(event: InputEvent) -> void:
 			_press(p)
 		else:
 			_release(p)
+			# 손을 뗄 때마다 판을 저장 (앱을 꺼도 이어하기 가능). 전투 중에는 직전 준비 상태가 남는다.
+			if ph == Ph.PREP or ph == Ph.LOOT:
+				game.save_run()
 	elif event is InputEventMouseMotion and not drag.is_empty():
 		drag["pos"] = make_input_local(event).position
 
@@ -653,6 +656,16 @@ func _on_button(id: String, arg: Variant) -> void:
 				_open_starter()
 				if not game.meta["tutorial"]:
 					show_help = true
+		"continue":
+			if game.resume_run():
+				ov_pick = maxi(0, game.d["overlord_order"].find(game.run["overlord"]))
+				sel = {}
+				if not game.run.get("loot", []).is_empty() and int(game.run.get("picks", 0)) > 0:
+					ph = Ph.LOOT
+					t_loot = 0.0
+				else:
+					ph = Ph.PREP
+				_say("이어서 시작해요")
 		"dex":
 			ph = Ph.DEX
 			dex_sel = ""
@@ -795,10 +808,20 @@ func _draw_title() -> void:
 			_text_c(od["unlock"], Vector2(cen.x, rc.position.y + 310), 20, C_DIM)
 		_area("ov", rc, i)
 	_text_c("최고 기록 %d웨이브   클리어 %d회   도감 %d/%d" % [game.meta["best"], game.meta["clears"], game.meta["owned"].size(), game.d["monster_order"].size()], Vector2(360, 680), 22, C_DIM)
-	_btn("start", Rect2(150, 740, 420, 100), "던전 열기", game.overlord_unlocked(ids[ov_pick]), C_BTN, 40)
-	_btn("dex", Rect2(150, 870, 200, 74), "도감", true, Color("4a4468"), 28)
-	_btn("help", Rect2(370, 870, 200, 74), "이용법", true, Color("4a4468"), 28)
-	_text_c("유령 %d마리 대기 중" % game.meta["ghosts"].size(), Vector2(360, 1000), 22, Color("9fd8ff") if not game.meta["ghosts"].is_empty() else C_DIM)
+	var sv: Dictionary = game.saved_run()
+	var oy := 0.0
+	if not sv.is_empty():
+		oy = 110.0
+		var on: String = game.d["overlords"][sv["overlord"]]["name"]
+		_btn("continue", Rect2(150, 730, 420, 100), "이어하기  %d웨이브" % int(sv["wave"]), true, Color("3f8f5a"), 38)
+		_text_c("%s · 핵 %d · 마석 %d" % [on, int(sv["core"]), int(sv["mana"])], Vector2(360, 850), 20, C_DIM)
+	_btn("start", Rect2(150, 740 + oy + (20 if oy > 0 else 0), 420, 100 if oy == 0 else 84), "새로 시작" if oy > 0 else "던전 열기", game.overlord_unlocked(ids[ov_pick]), C_BTN, 40 if oy == 0 else 32)
+	var by := 870.0 + oy + (40 if oy > 0 else 0)
+	_btn("dex", Rect2(150, by, 200, 74), "도감", true, Color("4a4468"), 28)
+	_btn("help", Rect2(370, by, 200, 74), "이용법", true, Color("4a4468"), 28)
+	_text_c("유령 %d마리 대기 중" % game.meta["ghosts"].size(), Vector2(360, by + 130), 22, Color("9fd8ff") if not game.meta["ghosts"].is_empty() else C_DIM)
+	if oy > 0:
+		_text_c("새로 시작하면 이어하기 기록은 사라져요", Vector2(360, by + 100), 18, C_DIM)
 
 func _draw_starter() -> void:
 	_text_c("함께 시작할 수하를 고르세요", Vector2(360, 80), 36, C_GOLD)

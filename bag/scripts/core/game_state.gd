@@ -38,6 +38,44 @@ func save() -> void:
 func wipe_save() -> void:
 	_default_meta()
 	save()
+	Store.clear_run()
+
+# ---------- 이어하기 (진행 중인 판 저장) ----------
+func save_run() -> void:
+	if use_save and run.has("rooms") and not run.get("over", false) and not run.get("cleared", false):
+		Store.save_run(run)
+
+func saved_run() -> Dictionary:
+	if not use_save:
+		return {}
+	var r := Store.load_run()
+	# 필수 항목과 몬스터 id 가 유효한지 확인 (데이터가 바뀌어도 깨지지 않게)
+	for k in ["overlord", "wave", "core", "mana", "rooms", "bench", "inv", "uid"]:
+		if not r.has(k):
+			return {}
+	if not d["overlords"].has(r["overlord"]) or int(r["wave"]) > int(cfg["final_wave"]):
+		return {}
+	var all: Array = []
+	for room in r["rooms"]:
+		all.append_array(Rules.monsters_in(room))
+	for m in r["bench"]:
+		if m != null:
+			all.append(m)
+	for m in all:
+		if not d["monsters"].has(m["id"]):
+			return {}
+	return r
+
+func resume_run() -> bool:
+	var r := saved_run()
+	if r.is_empty():
+		return false
+	run = r
+	return true
+
+func clear_run_save() -> void:
+	if use_save:
+		Store.clear_run()
 
 # ---------- 해금 ----------
 func overlord_unlocked(id: String) -> bool:
@@ -125,6 +163,7 @@ func new_run(overlord: String, starter: Dictionary) -> void:
 	meta["runs"] += 1
 	meta["overlord"] = overlord
 	save()
+	save_run()
 
 # ---------- 위치 ----------
 func loc_room(r: int, s: int) -> Dictionary:
@@ -501,6 +540,7 @@ func finish_battle(sim: Sim) -> Dictionary:
 		run["picks"] = int(cfg["loot_picks"])
 		run["wave"] += 1
 	save()
+	save_run()
 	run["result"] = res
 	return res
 
@@ -524,6 +564,7 @@ func _end_run(won: bool) -> void:
 		for m in top_monsters(2):
 			_save_ghost(m)
 	save()
+	clear_run_save()
 
 func _save_ghost(m: Dictionary) -> void:
 	for g in meta["ghosts"]:

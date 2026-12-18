@@ -399,3 +399,27 @@ func new_feature_tests() -> void:
 	g.meta["owned"] = ["mon_slime", "mon_overdragon", "mon_magmaslime"]
 	var pool: Array = g.starter_pool()
 	check(pool.has("mon_magmaslime") and not pool.has("mon_overdragon"), "시작 후보는 희귀 이하만")
+	# 이어하기: 판을 저장했다가 그대로 복원 (정수/실수 형 유지)
+	var St: GDScript = load("res://scripts/core/save_store.gd")
+	St.run_path = "user://test_run.sav"
+	St.clear_run()
+	fresh()
+	g.run["wave"] = 4
+	g.run["mana"] = 17
+	g.run["core"] = 33.5
+	g.run["rooms"][0]["slots"][0]["gear"]["weapon"] = "gear_sword+2"
+	g.run["rooms"][2]["trap"] = "trap_spike"
+	g.use_save = true
+	g.save_run()
+	check(not g.saved_run().is_empty(), "저장한 판이 읽힌다")
+	var keep: Dictionary = g.run.duplicate(true)
+	g.run = {}
+	check(g.resume_run(), "이어하기 성공")
+	check(typeof(g.run["wave"]) == TYPE_INT and typeof(g.run["core"]) == TYPE_FLOAT and g.run["mana"] == 17, "이어하기: 숫자 형이 유지됨")
+	check(g.run["rooms"][0]["slots"][0]["gear"]["weapon"] == "gear_sword+2" and g.run["rooms"][2]["trap"] == "trap_spike" and g.run["rooms"][0]["slots"][1].get("lord", false), "이어하기: 장비/함정/마왕 복원")
+	check(g.run == keep, "이어하기: 저장 전과 동일")
+	g.run["over"] = true
+	g.clear_run_save()
+	check(g.saved_run().is_empty(), "판 종료 후 저장 삭제")
+	g.use_save = false
+	St.run_path = "user://run.sav"
