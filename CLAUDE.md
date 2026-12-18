@@ -1,5 +1,7 @@
 # Defense Game
 
+> 레포에 게임이 둘 있다: 루트 = 방어 게임, `bag/` = 가방 용사(신규, 별도 Godot 프로젝트, 자체 `bag/CLAUDE.md`). `bag/` 작업 중에는 루트 게임 파일을 읽지 말 것.
+
 모바일 우선 디펜스 게임. Godot 4.7 (GDScript), GL Compatibility 렌더러, Web 내보내기.
 
 ## 명령어

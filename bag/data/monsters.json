@@ -1,0 +1,10 @@
+[
+  {"id":"mon_slime","name":"말랑이","glyph":"말","element":"swamp","hp":30,"atk":4,"cd":1.4,"dtype":"phys","tier":1,"color":"7ed957","trait":"pack","desc":"같은 종이 한 방에 모일수록 강해진다","prey":true},
+  {"id":"mon_bat","name":"박쥐","glyph":"박","element":"dark","hp":14,"atk":3,"cd":0.6,"dtype":"phys","tier":1,"color":"9a6ad8","trait":"rogue_bane","desc":"도적에게 1.5배 피해","prey":true},
+  {"id":"mon_flame","name":"불꽃도깨비","glyph":"불","element":"lava","hp":22,"atk":6,"cd":1.6,"dtype":"magic","tier":1,"color":"ff8a3d","trait":"aoe","desc":"방 안의 용사 모두를 공격 (60%)","prey":true},
+  {"id":"mon_yeti","name":"눈덩이","glyph":"눈","element":"ice","hp":36,"atk":4,"cd":1.6,"dtype":"magic","tier":1,"color":"bfe8f5","trait":"chill","desc":"맞은 용사의 공격이 느려진다","prey":true},
+  {"id":"mon_frog","name":"늪개구리","glyph":"개","element":"swamp","hp":28,"atk":5,"cd":1.5,"dtype":"phys","tier":2,"color":"4f9a3a","trait":"devour","desc":"옆 칸 몬스터를 삼켜 영구히 성장","prey":false},
+  {"id":"mon_golem","name":"돌덩이","glyph":"돌","element":"lava","hp":70,"atk":5,"cd":2.2,"dtype":"phys","tier":2,"color":"a8825a","trait":"magres","desc":"받는 마법 피해 절반","prey":false},
+  {"id":"mon_mimic","name":"상자귀","glyph":"상","element":"dark","hp":34,"atk":5,"cd":1.8,"dtype":"phys","tier":2,"color":"c9873a","trait":"loot","desc":"전리품 후보가 1개 늘어난다","prey":false},
+  {"id":"mon_ghoul","name":"구울","glyph":"구","element":"dark","hp":40,"atk":5,"cd":1.7,"dtype":"phys","tier":2,"color":"7a8a7a","trait":"grow","desc":"용사를 쓰러뜨릴 때마다 영구히 강해진다","prey":false}
+]

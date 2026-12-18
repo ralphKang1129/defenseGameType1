@@ -1,0 +1,16 @@
+{
+  "gear": [
+    {"id":"gear_sword","name":"용사의 검","glyph":"검","atk":3,"desc":"공격력 +3"},
+    {"id":"gear_shield","name":"용사의 방패","glyph":"방","hp":25,"desc":"체력 +25"},
+    {"id":"gear_boots","name":"도적의 장화","glyph":"화","cd_mult":0.85,"desc":"공격 간격 -15%"},
+    {"id":"gear_book","name":"마도서","glyph":"서","atk":2,"dtype":"magic","desc":"공격력 +2, 마법 피해로 변환"},
+    {"id":"gear_holy","name":"성인장","glyph":"장","hp":15,"regen":2.0,"desc":"체력 +15, 초당 회복 2"},
+    {"id":"gear_kingblade","name":"용사왕의 검","glyph":"왕","atk":7,"hp":20,"desc":"공격력 +7, 체력 +20"},
+    {"id":"gear_halo","name":"성녀의 후광","glyph":"후","hp":60,"regen":3.0,"desc":"체력 +60, 초당 회복 3"}
+  ],
+  "trap": [
+    {"id":"trap_spike","name":"가시 함정","glyph":"가","kind":"spike","desc":"방에 들어온 용사 전원에게 9 피해"},
+    {"id":"trap_poison","name":"독 함정","glyph":"독","kind":"poison","desc":"용사 전원에게 6초간 초당 3 피해"},
+    {"id":"trap_snare","name":"올가미","glyph":"올","kind":"snare","desc":"이 방에서 용사의 공격이 느려진다"}
+  ]
+}

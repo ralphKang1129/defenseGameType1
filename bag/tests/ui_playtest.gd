@@ -1,0 +1,174 @@
+extends SceneTree
+# 실제 화면을 띄워 사람처럼 누르고 끌어서 플레이한다. 저장 데이터는 쓰지 않는다.
+# 실행: Godot --path bag --fixed-fps 20 -s tests/ui_playtest.gd -- --nosave
+
+const Rules := preload("res://scripts/core/rules.gd")
+var view
+var fails := 0
+
+func check(c: bool, n: String) -> void:
+	if c:
+		print("  ok   ", n)
+	else:
+		print("  FAIL ", n)
+		fails += 1
+
+func frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+func tap(p: Vector2) -> void:
+	view._press(p)
+	view._release(p)
+
+func find_btn(id: String, arg: Variant = null) -> Dictionary:
+	for i in range(view.buttons.size() - 1, -1, -1):
+		var b: Dictionary = view.buttons[i]
+		if b["id"] == id and (arg == null or b["arg"] == arg) and b["enabled"]:
+			if view._modal and not b["m"]:
+				continue
+			return b
+	return {}
+
+func tap_btn(id: String, arg: Variant = null) -> bool:
+	var b := find_btn(id, arg)
+	if b.is_empty():
+		return false
+	tap(b["rect"].get_center())
+	return true
+
+func drag_to(a: Vector2, b: Vector2) -> void:
+	view._press(a)
+	view.drag["pos"] = b
+	view._release(b)
+
+func _init() -> void:
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	await frames(3)
+	view = main.get_child(0)
+	var g = view.game
+	check(view.ph == view.Ph.TITLE, "타이틀 화면")
+	check(tap_btn("ov", 0), "마왕 선택")
+	check(tap_btn("start") and view.ph == view.Ph.STARTER, "던전 열기 → 시작 수하 선택")
+	await frames(2)
+	check(view.show_help and tap_btn("help_ok") and not view.show_help, "첫 실행 이용법 안내를 닫음")
+	await frames(2)
+	check(not tap_btn("go"), "수하를 고르기 전에는 시작 불가")
+	check(tap_btn("starter", 0), "수하 선택")
+	await frames(2)
+	check(tap_btn("go") and view.ph == view.Ph.PREP, "수하와 함께 시작")
+	await frames(2)
+	check(g.run["rooms"][0]["slots"][0] != null, "시작 수하가 1방 첫 칸에 있음")
+	# 드래그로 이동
+	var from: Vector2 = view.slot_rect(0, 0).get_center()
+	var to: Vector2 = view.slot_rect(2, 1).get_center()
+	drag_to(from, to)
+	check(g.run["rooms"][2]["slots"][1] != null and g.run["rooms"][0]["slots"][0] == null, "끌어서 다른 방으로 이동")
+	# 탭하면 선택
+	tap(view.slot_rect(2, 1).get_center())
+	check(view.sel.get("k", "") == "mon", "몬스터 탭하면 선택")
+	# 장비 착용(끌어서)
+	g.run["inv"][0] = "gear_sword"
+	await frames(2)
+	drag_to(view.inv_rect(0).get_center(), view.slot_rect(2, 1).get_center())
+	check(g.run["rooms"][2]["slots"][1]["gear"] == "gear_sword" and g.run["inv"][0] == "", "보관함 장비를 몬스터에게 끌어서 착용")
+	# 장비 착용(탭 후 탭)
+	g.run["inv"][1] = "gear_shield"
+	g.add_monster(Rules.new_inst("mon_bat", 900))
+	await frames(2)
+	tap(view.inv_rect(1).get_center())
+	tap(view.slot_rect(0, 0).get_center())
+	var bat_eq: Variant = g.run["rooms"][0]["slots"][0]
+	check(bat_eq != null and bat_eq["gear"] == "gear_shield", "장비 선택 후 몬스터 탭으로 착용")
+	# 함정 설치(끌어서)
+	g.run["inv"][2] = "trap_spike"
+	await frames(2)
+	drag_to(view.inv_rect(2).get_center(), Vector2(520, view.room_rect(3).position.y + 70))
+	check(g.run["rooms"][3]["trap"] == "trap_spike", "함정을 방에 끌어서 설치")
+	# 방 선택 + 칸 확장
+	tap(Vector2(60, view.room_rect(1).position.y + 40))
+	await frames(2)
+	check(view.sel.get("k", "") == "room", "방 탭하면 선택")
+	g.run["mana"] = 10
+	await frames(2)
+	var slots0: int = g.run["rooms"][1]["slots"].size()
+	check(tap_btn("slot+") and g.run["rooms"][1]["slots"].size() == slots0 + 1, "방 칸 +1 버튼")
+	check(tap_btn("elem"), "방 속성 변경 버튼")
+	# 판매(끌어서 아래 영역)
+	var mana: int = g.run["mana"]
+	var bench_i := 0
+	for i in g.run["bench"].size():
+		if g.run["bench"][i] != null:
+			bench_i = i
+	g.add_monster(Rules.new_inst("mon_slime", 901))
+	var n_before := 0
+	for r in g.run["rooms"]:
+		n_before += Rules.monsters_in(r).size()
+	await frames(2)
+	var target: Vector2 = view.slot_rect(0, 0).get_center()
+	drag_to(target, Vector2(360, view.BENCH_Y + 40))
+	var n_after := 0
+	for r in g.run["rooms"]:
+		n_after += Rules.monsters_in(r).size()
+	check(n_after == n_before - 1 and g.run["mana"] == mana + 1, "끌어서 놓아주면 마석 +1")
+	# 전투 → 약탈 반복
+	var loops := 0
+	var looted := 0
+	while loops < 14:
+		loops += 1
+		await frames(2)
+		if view.ph == view.Ph.OVER or view.ph == view.Ph.CLEAR:
+			break
+		if view.ph == view.Ph.PREP:
+			if not tap_btn("battle"):
+				break
+			view.speed = 16
+			var guard := 0
+			while view.ph == view.Ph.BATTLE and guard < 4000:
+				await process_frame
+				guard += 1
+		if view.ph == view.Ph.LOOT:
+			await frames(40)
+			var picks := 0
+			while view.ph == view.Ph.LOOT and picks < 4:
+				var b := find_btn("loot")
+				if b.is_empty():
+					await frames(10)
+					picks += 1
+					continue
+				tap(b["rect"].get_center())
+				looted += 1
+				picks += 1
+				await frames(2)
+	check(looted >= 2, "전리품을 고름 (%d회)" % looted)
+	await frames(2)
+	var finished: bool = view.ph == view.Ph.OVER or view.ph == view.Ph.CLEAR
+	if finished:
+		check(true, "런이 끝남 (웨이브 %d)" % g.run["wave"])
+		if view.ph == view.Ph.OVER:
+			check(g.meta["ghosts"].size() >= 1, "패배하면 유령이 저장됨")
+		check(tap_btn("title") and view.ph == view.Ph.TITLE, "결과 화면에서 처음으로")
+		# 유령으로 시작
+		if not g.meta["ghosts"].is_empty():
+			await frames(2)
+			tap_btn("start")
+			await frames(2)
+			check(view.ph == view.Ph.STARTER, "다시 도전: 시작 수하 선택")
+			await frames(2)
+			check(tap_btn("starter", 3), "유령 수하 선택")
+			await frames(2)
+			check(tap_btn("go") and view.ph == view.Ph.PREP, "유령과 함께 시작")
+			var first: Variant = g.run["rooms"][0]["slots"][0]
+			check(first != null and first["ghost"], "유령 수하가 배치됨")
+	else:
+		check(false, "런이 끝나지 않음 (페이즈 %d, 웨이브 %d)" % [view.ph, g.run["wave"]])
+	# 도감
+	if view.ph == view.Ph.PREP:
+		view.ph = view.Ph.TITLE
+	await frames(2)
+	check(tap_btn("dex") and view.ph == view.Ph.DEX, "도감 열기")
+	await frames(2)
+	check(tap_btn("back") and view.ph == view.Ph.TITLE, "도감에서 돌아오기")
+	print(("\n전체 통과" if fails == 0 else "\n실패 %d건" % fails))
+	quit(1 if fails > 0 else 0)

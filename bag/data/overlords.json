@@ -1,0 +1,5 @@
+[
+  {"id":"overlord_pip","name":"핍","glyph":"핍","color":"b06ae0","desc":"초반 3웨이브는 전리품 후보가 4개","unlock":"기본","passive":"early_loot"},
+  {"id":"overlord_madam","name":"마담 벨벳","glyph":"벨","color":"d04a7a","desc":"함정 효과 +50%, 전리품 마석 +1","unlock":"도감 5종 수집","passive":"trap_mana"},
+  {"id":"overlord_grum","name":"그룸","glyph":"그","color":"6a8a5a","desc":"삼키기 성장 +50%","unlock":"1회 클리어","passive":"devour"}
+]

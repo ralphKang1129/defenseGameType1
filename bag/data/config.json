@@ -1,0 +1,73 @@
+{
+ "title": "마왕의 곳간",
+ "rooms": 4,
+ "base_slots": 3,
+ "max_slots": 5,
+ "slot_cost": [
+  4,
+  6
+ ],
+ "element_cost": 3,
+ "bench": 3,
+ "inventory": 4,
+ "core_hp": 40,
+ "core_heal_per_wave": 6,
+ "core_heal_boss": 15,
+ "leak_mult": 1.5,
+ "start_mana": 2,
+ "loot_choices": 4,
+ "final_wave": 10,
+ "mana_loot": 2,
+ "wave_growth": 0.08,
+ "room_move_delay": 1.0,
+ "time_limit": 150.0,
+ "element_same": 1.25,
+ "element_opp": 0.8,
+ "pack_per": 0.15,
+ "pack_max": 0.45,
+ "symbiosis": 0.2,
+ "devour_gain": 0.3,
+ "sell_mana": 1,
+ "ghost_base": 0.8,
+ "ghost_level_gain": 0.1,
+ "ghost_max": 1.2,
+ "ghost_cap": 6,
+ "ghost_revive_hp": 0.3,
+ "trap_spike": 9,
+ "trap_poison_dps": 3.0,
+ "trap_poison_time": 6.0,
+ "trap_snare": 1.3,
+ "slow_mult": 1.4,
+ "slow_time": 3.0,
+ "elements": {
+  "lava": {
+   "name": "용암",
+   "color": "e8743b",
+   "opp": "ice"
+  },
+  "ice": {
+   "name": "얼음",
+   "color": "6cc8e8",
+   "opp": "lava"
+  },
+  "swamp": {
+   "name": "늪",
+   "color": "6fb04a",
+   "opp": "dark"
+  },
+  "dark": {
+   "name": "어둠",
+   "color": "8a5ac8",
+   "opp": "swamp"
+  }
+ },
+ "unlock_madam_dex": 5,
+ "unlock_grum_clears": 1,
+ "starter_default": [
+  "mon_slime",
+  "mon_bat",
+  "mon_flame"
+ ],
+ "loot_picks": 2,
+ "mon_mult": 2.0
+}

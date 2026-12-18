@@ -26,6 +26,11 @@ jobs:
           mkdir -p build/web
           godot --headless --import || true
           godot --headless --export-release Web build/web/index.html
+      - name: Export Web (bag - 가방 용사)
+        run: |
+          mkdir -p build/web/bag
+          godot --headless --path bag --import || true
+          godot --headless --path bag --export-release Web ../build/web/bag/index.html
       - uses: actions/upload-pages-artifact@v3
         with: { path: build/web }
   deploy:

@@ -1,0 +1,189 @@
+[
+ {
+  "id": "hero_warrior",
+  "name": "전사",
+  "glyph": "전",
+  "hp": 60,
+  "atk": 6,
+  "cd": 1.5,
+  "phys_res": 0.4,
+  "mag_res": 0.0,
+  "dtype": "phys",
+  "skill": "",
+  "color": "d8dde8",
+  "desc": "물리 저항, 체력이 높다",
+  "loot": {
+   "egg": 2,
+   "gear": 4,
+   "trap": 1,
+   "mana": 2
+  },
+  "gear": [
+   "gear_sword",
+   "gear_shield"
+  ]
+ },
+ {
+  "id": "hero_mage",
+  "name": "마법사",
+  "glyph": "마",
+  "hp": 28,
+  "atk": 5,
+  "cd": 2.0,
+  "phys_res": 0.0,
+  "mag_res": 0.3,
+  "dtype": "magic",
+  "skill": "aoe",
+  "color": "9ec4ff",
+  "desc": "방 안의 몬스터 전체를 공격 (60%)",
+  "loot": {
+   "egg": 2,
+   "gear": 3,
+   "trap": 1,
+   "mana": 4
+  },
+  "gear": [
+   "gear_book"
+  ]
+ },
+ {
+  "id": "hero_rogue",
+  "name": "도적",
+  "glyph": "도",
+  "hp": 30,
+  "atk": 4,
+  "cd": 0.8,
+  "phys_res": 0.0,
+  "mag_res": 0.0,
+  "dtype": "phys",
+  "skill": "disarm",
+  "color": "b8e0c8",
+  "desc": "빠르다. 방마다 함정 하나씩 해제",
+  "loot": {
+   "egg": 1,
+   "gear": 2,
+   "trap": 3,
+   "mana": 4
+  },
+  "gear": [
+   "gear_boots"
+  ]
+ },
+ {
+  "id": "hero_cleric",
+  "name": "성직자",
+  "glyph": "성",
+  "hp": 36,
+  "atk": 2,
+  "cd": 1.6,
+  "phys_res": 0.0,
+  "mag_res": 0.0,
+  "dtype": "magic",
+  "skill": "heal",
+  "color": "fff0b8",
+  "desc": "2초마다 아군 한 명 회복",
+  "loot": {
+   "egg": 4,
+   "gear": 2,
+   "trap": 1,
+   "mana": 3
+  },
+  "gear": [
+   "gear_holy"
+  ]
+ },
+ {
+  "id": "hero_archer",
+  "name": "궁수",
+  "glyph": "궁",
+  "hp": 28,
+  "atk": 6,
+  "cd": 1.3,
+  "phys_res": 0.0,
+  "mag_res": 0.0,
+  "dtype": "phys",
+  "skill": "snipe",
+  "color": "c8e8a0",
+  "desc": "체력이 가장 낮은 몬스터를 저격",
+  "loot": {
+   "egg": 3,
+   "gear": 3,
+   "trap": 2,
+   "mana": 2
+  },
+  "gear": [
+   "gear_boots",
+   "gear_sword"
+  ]
+ },
+ {
+  "id": "hero_knight",
+  "name": "기사",
+  "glyph": "기",
+  "hp": 80,
+  "atk": 5,
+  "cd": 1.8,
+  "phys_res": 0.3,
+  "mag_res": 0.3,
+  "dtype": "phys",
+  "skill": "taunt",
+  "color": "e8e8f0",
+  "desc": "도발: 몬스터의 공격을 끌어모은다",
+  "loot": {
+   "egg": 2,
+   "gear": 4,
+   "trap": 2,
+   "mana": 2
+  },
+  "gear": [
+   "gear_shield",
+   "gear_holy"
+  ]
+ },
+ {
+  "id": "boss_hero_king",
+  "name": "용사왕",
+  "glyph": "왕",
+  "hp": 120,
+  "atk": 9,
+  "cd": 1.4,
+  "phys_res": 0.2,
+  "mag_res": 0.0,
+  "dtype": "phys",
+  "skill": "rally",
+  "color": "ffd84a",
+  "boss": true,
+  "desc": "살아있는 동안 아군 공격력 +20%",
+  "loot": {
+   "egg": 3,
+   "gear": 0,
+   "trap": 0,
+   "mana": 2
+  },
+  "gear": [],
+  "boss_gear": "gear_kingblade"
+ },
+ {
+  "id": "boss_hero_saint",
+  "name": "성녀",
+  "glyph": "녀",
+  "hp": 220,
+  "atk": 7,
+  "cd": 1.6,
+  "phys_res": 0.0,
+  "mag_res": 0.3,
+  "dtype": "magic",
+  "skill": "saint",
+  "color": "ffffff",
+  "boss": true,
+  "desc": "3초마다 아군 전체 회복, 쓰러진 아군 1명 부활",
+  "loot": {
+   "egg": 3,
+   "gear": 0,
+   "trap": 0,
+   "mana": 2
+  },
+  "gear": [],
+  "boss_gear": "gear_halo"
+ }
+]

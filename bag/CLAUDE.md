@@ -1,0 +1,33 @@
+# 마왕의 곳간 (bag/)
+
+같은 레포 안의 **독립 Godot 프로젝트**(가칭, 폴더명은 bag). 이 폴더 작업 시 상위 폴더의 방어 게임(`../scripts`, `../data`, `../docs`)은 읽지 않는다.
+
+## 게임
+신입 마왕이 되어 쳐들어오는 용사 파티를 던전(방 4개)으로 막고, 쓰러뜨린 용사의 가방에서 전리품을 골라 던전을 키운다. 던전이 무너져도 활약한 몬스터가 **유령**이 되어 다음 판에 돌아온다.
+기획/세계관/아트 방향은 `docs/` 참고: `concept.md`, `world-characters.md`, `art-direction.md`.
+
+## 명령어 (레포 루트에서 실행)
+- Godot: `/Applications/Godot.app/Contents/MacOS/Godot`
+- 처음/에셋 변경 후: `Godot --headless --path bag --import`
+- 오류 확인: `Godot --headless --path bag --quit`
+- 규칙 테스트: `Godot --headless --path bag -s tests/rules_test.gd`
+- 밸런스 봇: `Godot --headless --path bag -s tests/balance_bot.gd -- 30 [wave_growth] [mon_mult]` (인자 `v` 를 주면 한 판 상세 출력)
+- 화면 플레이 테스트(실제 입력): `Godot --path bag --fixed-fps 20 -s tests/ui_playtest.gd -- --nosave --quit-after 4000`
+- 폰트 글자 누락 검사: `Godot --headless --path bag -s tests/font_check.gd` (새 한글 문구를 쓴 뒤 반드시)
+- 화면 확인 데모: `Godot --path bag --write-movie /경로/f.png --fixed-fps 30 --quit-after 25 -- --nosave --demo=title|starter|prep|mon|frog|room|battle|loot|over|clear|dex`
+- 실행(로컬 창): `Godot --path bag -- --nosave`
+- 웹 빌드: `mkdir -p build/web/bag && Godot --headless --path bag --export-release Web ../build/web/bag/index.html`
+- 주의: SceneTree 스크립트가 파싱 오류로 실패하면 프로세스가 안 끝날 수 있다. `--quit-after` 를 붙이거나 pkill 로 정리.
+
+## 구조
+- `data/*.json`: 모든 수치/콘텐츠 (config, monsters, heroes, overlords, loot, waves, symbiosis). 콘텐츠 추가는 여기서.
+  - 몬스터 전체 배율은 `config.json` 의 `mon_mult`(밸런스 조정용). 용사 성장은 `wave_growth`.
+- `scripts/core/rules.gd` 능력치 계산(방 속성/무리/공생/장비/유령), `sim.gd` 습격 전투, `game_state.gd` 런/약탈/유령/도감/저장
+- `scripts/view.gd` 화면과 입력 (전부 `_draw`, 마우스 이벤트만 처리). 임시 캐릭터를 코드로 그림.
+- 이미지: `assets/README.md` 참고. 파일명 규칙대로 넣으면 코드 수정 없이 자동 사용.
+- GDScript 주의: Dictionary 값에는 `:=` 추론이 안 되므로 명시 타입을 쓴다. 불규칙 다각형은 triangulation 오류가 나므로 볼록하게 그린다.
+- 세이브 버전은 `game_state.gd` 의 `SAVE_VERSION`. 저장 구조를 바꾸면 올린다.
+
+## 배포
+main 푸시 → GitHub Pages. 기존 방어 게임은 `/`, 이 게임은 `/bag/`.
+https://ralphkang1129.github.io/defenseGameType1/bag/
