@@ -5,7 +5,7 @@ const Loader := preload("res://scripts/core/data_loader.gd")
 const Rules := preload("res://scripts/core/rules.gd")
 const Store := preload("res://scripts/core/save_store.gd")
 const Sim := preload("res://scripts/core/sim.gd")
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 
 var d: Dictionary
 var cfg: Dictionary
@@ -29,7 +29,8 @@ func _init(use_save_: bool = true) -> void:
 
 func _default_meta() -> void:
 	meta = {"ver": SAVE_VERSION, "best": 0, "clears": 0, "runs": 0, "owned": [], "seen": [], "ghosts": [],
-		"tutorial": false, "overlord": "overlord_pip", "recipes": []}
+		"tutorial": false, "overlord": "overlord_pip", "recipes": [],
+		"cycle": 1, "sel_cycle": 1, "regret": 0, "castle": {}, "relics": [], "relic_eq": "", "ending": false}
 
 func save() -> void:
 	if use_save:
@@ -76,6 +77,101 @@ func resume_run() -> bool:
 func clear_run_save() -> void:
 	if use_save:
 		Store.clear_run()
+
+
+# ---------- 회귀: 차수 / 곳간의 미련 / 마왕의 성 ----------
+func currency_name() -> String:
+	return d["cycle"]["currency"]
+
+func sel_cycle() -> int:
+	return clampi(int(meta["sel_cycle"]), 1, int(meta["cycle"]))
+
+func change_cycle(delta: int) -> void:
+	meta["sel_cycle"] = clampi(sel_cycle() + delta, 1, int(meta["cycle"]))
+	save()
+
+func castle_lv(id: String) -> int:
+	return int(meta["castle"].get(id, 0))
+
+func castle_def(id: String) -> Dictionary:
+	for e in d["cycle"]["castle"]:
+		if e["id"] == id:
+			return e
+	return {}
+
+func castle_cost(id: String) -> int:
+	var e := castle_def(id)
+	var lv := castle_lv(id)
+	return -1 if lv >= int(e["max"]) else int(e["cost"][lv])
+
+func buy_castle(id: String) -> String:
+	var c := castle_cost(id)
+	if c < 0:
+		return "이미 최대예요"
+	if int(meta["regret"]) < c:
+		return "%s이 부족해요" % currency_name()
+	meta["regret"] = int(meta["regret"]) - c
+	meta["castle"][id] = castle_lv(id) + 1
+	save()
+	return "%s 강화!" % castle_def(id)["name"]
+
+func relic_def(id: String) -> Dictionary:
+	for e in d["cycle"]["relics"]:
+		if e["id"] == id:
+			return e
+	return {}
+
+func buy_relic(id: String) -> String:
+	var e := relic_def(id)
+	if meta["relics"].has(id):
+		return ""
+	if int(meta["regret"]) < int(e["cost"]):
+		return "%s이 부족해요" % currency_name()
+	meta["regret"] = int(meta["regret"]) - int(e["cost"])
+	meta["relics"].append(id)
+	meta["relic_eq"] = id
+	save()
+	return "%s 획득! 장착했어요" % e["name"]
+
+func equip_relic(id: String) -> void:
+	meta["relic_eq"] = "" if meta["relic_eq"] == id else id
+	save()
+
+# 이번 판에 적용되는 보정 (저주 + 마왕의 성 + 유물). run["mods"] 에 저장된다.
+func build_mods(cycle: int) -> Dictionary:
+	var curses: Array = Rules.curses_for(cycle, d)
+	var relic: String = meta["relic_eq"] if meta["relics"].has(meta["relic_eq"]) else ""
+	var m := {"mon_mult": 1.0 + 0.04 * castle_lv("train"), "lord_mult": 1.0, "res_mult": 1.0, "curse_el": "", "curse_el_mult": 0.8,
+		"hero_mult": Rules.cycle_hero_mult(cycle, d), "trap_mult": 1.0 + 0.1 * castle_lv("trap"), "core_dmg_mult": 1.0,
+		"mana_wave": 0, "loot_extra": castle_lv("loot"), "heal_add": 2.0 * castle_lv("heal"), "heal_mult": 1.0, "mana_loot_minus": 0,
+		"lord_skill_mult": 1.0 + 0.2 * castle_lv("lord_skill"), "start_mana": int(cfg["start_mana"]) + castle_lv("mana"),
+		"core_max": float(cfg["core_hp"]) + 4.0 * castle_lv("core"), "lord_start": 1 + castle_lv("lord_start")}
+	if curses.has("el"):
+		var els: Array = cfg["elements"].keys()
+		m["curse_el"] = els[rng.randi() % els.size()]
+	if curses.has("mana"):
+		m["start_mana"] = maxi(0, m["start_mana"] - 1)
+		m["mana_loot_minus"] = 1
+	if curses.has("trap"):
+		m["trap_mult"] *= 0.7
+	if curses.has("leak"):
+		m["core_dmg_mult"] *= 1.25
+	if curses.has("lord"):
+		m["lord_mult"] *= 0.85
+	if curses.has("heal"):
+		m["heal_mult"] = 0.5
+	match relic:
+		"relic_key": m["loot_extra"] += 1
+		"relic_crown": m["lord_mult"] *= 1.25
+		"relic_wall": m["core_dmg_mult"] *= 0.8
+		"relic_pouch": m["mana_wave"] = 1
+		"relic_charm": m["res_mult"] = 1.5
+	m["relic"] = relic
+	m["curses"] = curses
+	return m
+
+func mods() -> Dictionary:
+	return run.get("mods", {})
 
 # ---------- 해금 ----------
 func overlord_unlocked(id: String) -> bool:
@@ -140,8 +236,11 @@ func new_run(overlord: String, starter: Dictionary) -> void:
 	var inv: Array = []
 	for i in int(cfg["inventory"]):
 		inv.append("")
-	run = {"overlord": overlord, "wave": 1, "core": float(cfg["core_hp"]), "mana": int(cfg["start_mana"]), "rooms": rooms,
-		"bench": bench, "inv": inv, "loot": [], "uid": 0, "over": false, "cleared": false, "result": {}}
+	var cyc := sel_cycle()
+	var md := build_mods(cyc)
+	run = {"overlord": overlord, "wave": 1, "core": md["core_max"], "mana": md["start_mana"], "rooms": rooms,
+		"bench": bench, "inv": inv, "loot": [], "uid": 0, "over": false, "cleared": false, "result": {},
+		"cycle": cyc, "mods": md, "reward": {}}
 	var inst: Dictionary
 	if starter["kind"] == "ghost":
 		var g: Dictionary = meta["ghosts"][starter["idx"]]
@@ -158,8 +257,12 @@ func new_run(overlord: String, starter: Dictionary) -> void:
 	# 마왕도 던전에서 함께 싸운다 (1방에 시작, 끌어서 다른 방/대기석으로 옮길 수 있다)
 	var lord := Rules.new_inst(overlord, _uid())
 	lord["lord"] = true
-	lord["lv"] = 1
+	lord["lv"] = int(md["lord_start"])
 	run["rooms"][0]["slots"][1] = lord
+	if md["relic"] == "relic_egg":
+		run["bench"][0] = Rules.new_inst("mon_slime", _uid())
+	elif md["relic"] == "relic_hammer":
+		run["inv"][0] = "gear_sword+1"
 	meta["runs"] += 1
 	meta["overlord"] = overlord
 	save()
@@ -452,7 +555,7 @@ func devour(pred: Dictionary, prey: Dictionary) -> String:
 
 # ---------- 습격 ----------
 func trap_mult() -> float:
-	return 1.5 if overlord_passive() == "trap_mana" else 1.0
+	return (1.5 if overlord_passive() == "trap_mana" else 1.0) * float(mods().get("trap_mult", 1.0))
 
 func has_monsters() -> bool:
 	for r in run["rooms"]:
@@ -523,7 +626,10 @@ func finish_battle(sim: Sim) -> Dictionary:
 		res["over"] = true
 		run["result"] = res
 		return res
-	run["core"] = minf(float(cfg["core_hp"]), run["core"] + cfg["core_heal_per_wave"] + (cfg["core_heal_boss"] if boss else 0))
+	var md: Dictionary = mods()
+	var heal: float = (cfg["core_heal_per_wave"] + (cfg["core_heal_boss"] if boss else 0)) * float(md.get("heal_mult", 1.0)) + float(md.get("heal_add", 0.0))
+	run["core"] = minf(float(md.get("core_max", cfg["core_hp"])), run["core"] + heal)
+	run["mana"] += int(md.get("mana_wave", 0))
 	meta["best"] = maxi(meta["best"], run["wave"])
 	if run["wave"] >= int(cfg["final_wave"]):
 		run["cleared"] = true
@@ -556,13 +662,25 @@ func top_monsters(n: int) -> Array:
 	return all.slice(0, n)
 
 func _end_run(won: bool) -> void:
+	var cyc: int = int(run.get("cycle", 1))
+	var gain := Rules.cycle_reward(won, cyc, int(run["wave"]) if not won else int(cfg["final_wave"]), d)
+	var rw := {"regret": gain, "cycle": cyc, "cycle_up": false, "ending": false}
+	meta["regret"] = int(meta["regret"]) + gain
 	if won:
 		meta["clears"] += 1
 		meta["best"] = int(cfg["final_wave"])
+		if cyc >= int(meta["cycle"]):
+			meta["cycle"] = cyc + 1
+			meta["sel_cycle"] = cyc + 1
+			rw["cycle_up"] = true
+		if cyc >= int(d["cycle"]["ending_cycle"]) and not meta["ending"]:
+			meta["ending"] = true
+			rw["ending"] = true
 	else:
 		meta["best"] = maxi(meta["best"], run["wave"] - 1)
 		for m in top_monsters(2):
 			_save_ghost(m)
+	run["reward"] = rw
 	save()
 	clear_run_save()
 
@@ -589,7 +707,7 @@ func loot_count() -> int:
 				extra = maxi(extra, 2)
 			elif tr == "loot":
 				extra = maxi(extra, 1)
-	return n + extra
+	return n + extra + int(mods().get("loot_extra", 0))
 
 func _weighted(w: Dictionary) -> String:
 	var total := 0.0
@@ -620,6 +738,9 @@ func _pick_gear(list: Array) -> String:
 		w[gid] = [1.0, 0.7, 0.45, 0.25, 0.12][mini(Rules.rarity_idx(d["gear"][gid]["rarity"], cfg), 4)]
 	return _weighted(w)
 
+func _mana_loot(madam: int) -> int:
+	return maxi(1, int(cfg["mana_loot"]) + madam - int(mods().get("mana_loot_minus", 0)))
+
 func roll_loot(killed: Array, wave: int) -> Array:
 	var opts: Array = []
 	var madam: int = 1 if overlord_passive() == "trap_mana" else 0
@@ -633,7 +754,7 @@ func roll_loot(killed: Array, wave: int) -> Array:
 		guard += 1
 		var opt := {}
 		if killed.is_empty():
-			opt = {"t": "mana", "n": int(cfg["mana_loot"]) + madam, "from": ""}
+			opt = {"t": "mana", "n": _mana_loot(madam), "from": ""}
 		else:
 			var from: String = killed[rng.randi() % killed.size()]
 			var hd2: Dictionary = d["heroes"][from]
@@ -645,7 +766,7 @@ func roll_loot(killed: Array, wave: int) -> Array:
 				"egg": opt = {"t": "egg", "id": _roll_egg(wave), "from": from}
 				"gear": opt = {"t": "gear", "id": _pick_gear(hd2["gear"]), "from": from}
 				"trap": opt = {"t": "trap", "id": d["traps"].keys()[rng.randi() % d["traps"].size()], "from": from}
-				_: opt = {"t": "mana", "n": int(cfg["mana_loot"]) + madam, "from": from}
+				_: opt = {"t": "mana", "n": _mana_loot(madam), "from": from}
 		var dup := false
 		for o in opts:
 			if o["t"] == opt["t"] and o.get("id", "") == opt.get("id", "") and o["t"] != "mana":

@@ -7,6 +7,8 @@ const GameState := preload("res://scripts/core/game_state.gd")
 const Sim := preload("res://scripts/core/sim.gd")
 
 var g
+var cyc := 1
+var castle_lv := 0
 
 func _init() -> void:
 	var n := 30
@@ -18,6 +20,11 @@ func _init() -> void:
 		g.cfg["wave_growth"] = float(args[1])
 	if args.size() > 2 and args[2] != "v":
 		g.cfg["mon_mult"] = float(args[2])
+	if args.size() > 3:
+		cyc = int(args[3])
+	if args.size() > 4:
+		castle_lv = int(args[4])
+	print("차수 %d, 곳간 강화 레벨 %d" % [cyc, castle_lv])
 	for ov in g.d["overlord_order"]:
 		var waves: Array = []
 		for i in n:
@@ -168,6 +175,11 @@ func pick_loot() -> void:
 	g.take_loot(best)
 
 func play_run(ov: String) -> int:
+	g.meta["cycle"] = cyc
+	g.meta["sel_cycle"] = cyc
+	g.meta["castle"] = {}
+	for e in g.d["cycle"]["castle"]:
+		g.meta["castle"][e["id"]] = mini(castle_lv, int(e["max"]))
 	var pool: Array = g.starter_pool()
 	g.new_run(ov, {"kind": "egg", "id": pool[g.rng.randi() % pool.size()]})
 	while true:

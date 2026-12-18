@@ -17,11 +17,15 @@ var trap_mult := 1.0
 var events: Array = []
 var _uid := 0
 var saint_revive := 0
+var mods: Dictionary = {}
+var cycle := 1
 
 func setup(d_: Dictionary, run: Dictionary, wave: int, trap_mult_: float = 1.0) -> void:
 	d = d_
 	cfg = d["cfg"]
 	trap_mult = trap_mult_
+	mods = run.get("mods", {})
+	cycle = int(run.get("cycle", 1))
 	var Rules := preload("res://scripts/core/rules.gd")
 	for r in run["rooms"].size():
 		var room: Dictionary = run["rooms"][r]
@@ -30,7 +34,7 @@ func setup(d_: Dictionary, run: Dictionary, wave: int, trap_mult_: float = 1.0) 
 			var inst: Variant = room["slots"][s]
 			if inst == null:
 				continue
-			var st: Dictionary = Rules.stats(inst, room, d)
+			var st: Dictionary = Rules.stats(inst, room, d, mods)
 			_uid += 1
 			units.append({"uid": _uid, "inst": inst, "id": inst["id"], "room": r, "slot": s, "hp": st["hp"], "maxhp": st["hp"],
 				"atk": st["atk"], "cd": st["cd"], "t": st["cd"] * (0.5 + 0.1 * s), "dtype": st["dtype"], "regen": st["regen"],
@@ -40,7 +44,7 @@ func setup(d_: Dictionary, run: Dictionary, wave: int, trap_mult_: float = 1.0) 
 			u["lord_skill"] = d["overlords"][inst["id"]]["skill"] if inst.get("lord", false) else ""
 			u["revive"] = cfg["ghost_revive_hp"] if inst["ghost"] else (cfg["phoenix_revive_hp"] if u["trait"] == "phoenix" else 0.0)
 		rooms.append({"el": room["el"], "trap": room["trap"], "mons": units})
-	var g := Rules.hero_scale(wave, cfg)
+	var g := Rules.hero_scale(wave, cfg) * float(mods.get("hero_mult", 1.0))
 	for e in d["waves"][wave - 1]:
 		var hd: Dictionary = d["heroes"][e[0]]
 		for n in int(e[1]):
@@ -49,7 +53,10 @@ func setup(d_: Dictionary, run: Dictionary, wave: int, trap_mult_: float = 1.0) 
 			heroes.append({"uid": _uid, "id": e[0], "skill": hd["skill"], "hp": hp, "maxhp": hp, "atk": hd["atk"] * g,
 				"cd": hd["cd"], "t": hd["cd"] * (0.6 + 0.12 * n), "dtype": hd["dtype"], "phys_res": hd["phys_res"],
 				"mag_res": hd["mag_res"], "alive": true, "poison_t": 0.0, "slow_t": 0.0, "skill_t": 2.0, "g": g,
-				"killed_by": -1})
+				"killed_by": -1, "cs": Rules.hero_cs(e[0], cycle, d), "cs_t": 0.0, "cast": 0.0, "enraged": false})
+			var hh: Dictionary = heroes[heroes.size() - 1]
+			if not hh["cs"].is_empty() and hh["cs"].has("period"):
+				hh["cs_t"] = hh["cs"]["period"] * (0.7 + 0.15 * n)
 			if hd["skill"] == "disarm":
 				disarm_left += 1
 			if hd["skill"] == "saint":
@@ -101,6 +108,8 @@ func _res(h: Dictionary, dtype: String) -> float:
 
 func _hit_hero(m: Dictionary, h: Dictionary, mult: float) -> void:
 	var dmg: float = m["atk"] * mult
+	if m.get("weak", 0.0) > 0.0:
+		dmg *= m["weak_mult"]
 	if m["trait"] == "rogue_bane" and h["skill"] == "disarm":
 		dmg *= 1.5
 	dmg = maxf(1.0, dmg * (1.0 - _res(h, m["dtype"])))
@@ -161,13 +170,13 @@ func _lord_skill(m: Dictionary) -> void:
 	match m["lord_skill"]:
 		"roar":
 			for h in alive_heroes():
-				h["slow_t"] = cfg["lord_roar_time"]
+				h["slow_t"] = cfg["lord_roar_time"] * float(mods.get("lord_skill_mult", 1.0))
 		"fog":
 			for h in alive_heroes():
-				h["poison_t"] = maxf(h["poison_t"], cfg["lord_fog_time"])
+				h["poison_t"] = maxf(h["poison_t"], cfg["lord_fog_time"] * float(mods.get("lord_skill_mult", 1.0)))
 		"mend":
 			for o in alive_mons(cur):
-				o["hp"] = minf(o["maxhp"], o["hp"] + o["maxhp"] * cfg["lord_mend"])
+				o["hp"] = minf(o["maxhp"], o["hp"] + o["maxhp"] * cfg["lord_mend"] * float(mods.get("lord_skill_mult", 1.0)))
 	events.append({"k": "lord_skill", "room": cur, "name": name})
 
 func _snare() -> float:
@@ -208,7 +217,7 @@ func step(dt: float) -> void:
 			var leak := 0.0
 			for h in alive_heroes():
 				leak += h["atk"] * _rally()
-			core_damage = leak * cfg["leak_mult"]
+			core_damage = leak * cfg["leak_mult"] * float(mods.get("core_dmg_mult", 1.0))
 			leaked = true
 			events.append({"k": "core_hit", "v": int(core_damage)})
 			done = true
@@ -218,6 +227,11 @@ func _fight(dt: float) -> void:
 	for m in mons:
 		if m["regen"] > 0:
 			m["hp"] = minf(m["maxhp"], m["hp"] + m["regen"] * dt)
+		if m.get("weak", 0.0) > 0.0:
+			m["weak"] -= dt
+		if m.get("stun", 0.0) > 0.0:
+			m["stun"] -= dt
+			continue
 		m["t"] -= dt
 		if m["t"] > 0:
 			continue
@@ -247,6 +261,8 @@ func _fight(dt: float) -> void:
 		if living.is_empty():
 			break
 		h["t"] -= dt
+		if not h["cs"].is_empty():
+			_hero_cs(h, dt)
 		if h["skill"] == "heal" or h["skill"] == "saint":
 			h["skill_t"] -= dt
 			var period := 2.0 if h["skill"] == "heal" else 3.0
@@ -288,3 +304,66 @@ func _heal(h: Dictionary) -> void:
 		for o in alive_heroes():
 			o["hp"] = minf(o["maxhp"], o["hp"] + amt)
 			events.append({"k": "heal", "uid": o["uid"], "v": int(amt)})
+
+# ---------- 차수 스킬 (회귀한 용사들이 새로 쓰는 기술) ----------
+# 준비 동작(windup) 동안 경고가 뜨고, 그 사이에 시전자를 처치하면 취소된다.
+func _hero_cs(h: Dictionary, dt: float) -> void:
+	var cs: Dictionary = h["cs"]
+	if cs["kind"] == "enrage":
+		if not h["enraged"] and h["hp"] < h["maxhp"] * 0.5:
+			h["enraged"] = true
+			h["atk"] *= 1.4
+			h["cd"] *= 0.8
+			h["hp"] = minf(h["maxhp"], h["hp"] + h["maxhp"] * 0.1)
+			events.append({"k": "hero_cs", "uid": h["uid"], "name": cs["name"]})
+		return
+	if h["cast"] > 0.0:
+		h["cast"] -= dt
+		if h["cast"] <= 0.0:
+			_cs_effect(h, cs)
+		return
+	h["cs_t"] -= dt
+	if h["cs_t"] <= 0.0:
+		h["cs_t"] = cs["period"]
+		h["cast"] = cs["windup"]
+		events.append({"k": "hero_warn", "uid": h["uid"], "name": cs["name"]})
+
+func _strongest(mons: Array) -> Dictionary:
+	var best: Dictionary = mons[0]
+	for m in mons:
+		if m["atk"] > best["atk"]:
+			best = m
+	return best
+
+func _cs_effect(h: Dictionary, cs: Dictionary) -> void:
+	var living := alive_mons(cur)
+	events.append({"k": "hero_cs", "uid": h["uid"], "name": cs["name"]})
+	match cs["kind"]:
+		"heal_all":
+			for o in alive_heroes():
+				var amt: float = o["maxhp"] * cs["pct"]
+				o["hp"] = minf(o["maxhp"], o["hp"] + amt)
+				events.append({"k": "heal", "uid": o["uid"], "v": int(amt)})
+			return
+	if living.is_empty():
+		return
+	match cs["kind"]:
+		"stun":
+			var t: Dictionary = _strongest(living)
+			t["stun"] = cs["dur"]
+			events.append({"k": "mon_stun", "uid": t["uid"]})
+		"aoe":
+			for m in living:
+				_hit_mon(h, m, cs["mult"])
+		"assassinate":
+			var low: Dictionary = living[0]
+			for m in living:
+				if m["hp"] / m["maxhp"] < low["hp"] / low["maxhp"]:
+					low = m
+			_hit_mon(h, low, cs["mult"])
+		"snipe":
+			_hit_mon(h, _strongest(living), cs["mult"])
+		"weaken":
+			for m in living:
+				m["weak"] = cs["dur"]
+				m["weak_mult"] = cs["mult"]

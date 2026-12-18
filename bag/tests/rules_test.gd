@@ -309,6 +309,7 @@ func new_feature_tests() -> void:
 	fresh()
 	var mon: Dictionary = g.get_mon(g.loc_room(0, 0))
 	var room2: Dictionary = g.run["rooms"][0]
+	room2["el"] = "swamp"
 	var n0: Dictionary = Rules.stats(mon, room2, d)
 	g.run["inv"][0] = "gear_sword"
 	g.run["inv"][1] = "gear_shield"
@@ -399,6 +400,117 @@ func new_feature_tests() -> void:
 	g.meta["owned"] = ["mon_slime", "mon_overdragon", "mon_magmaslime"]
 	var pool: Array = g.starter_pool()
 	check(pool.has("mon_magmaslime") and not pool.has("mon_overdragon"), "시작 후보는 희귀 이하만")
+	# ---- 회귀(차수) ----
+	check(Rules.curses_for(1, d).is_empty() and Rules.curses_for(3, d).size() == 2 and Rules.curses_for(99, d).size() == d["cycle"]["curses"].size(), "저주는 2차부터 하나씩 쌓인다")
+	check(Rules.cycle_hero_mult(1, d) == 1.0 and Rules.cycle_hero_mult(5, d) > 1.3, "차수마다 용사가 강해진다")
+	check(Rules.hero_cs("hero_warrior", 1, d).is_empty() and not Rules.hero_cs("hero_warrior", 2, d).is_empty(), "용사 스킬은 차수에서 해금")
+	check(Rules.cycle_reward(true, 1, 10, d) >= 2 * Rules.cycle_reward(false, 1, 10, d), "클리어 보상이 패배의 2배 이상")
+	check(Rules.cycle_reward(false, 1, 9, d) > Rules.cycle_reward(false, 1, 3, d), "패배 보상은 도달 웨이브에 비례")
+	fresh()
+	g.meta["regret"] = 100
+	check(g.buy_castle("core") != "" and g.castle_lv("core") == 1 and g.meta["regret"] == 90, "곳간 강화 구매")
+	g.meta["regret"] = 0
+	check(g.buy_castle("core").contains("부족") and g.castle_lv("core") == 1, "미련이 부족하면 구매 실패")
+	g.meta["regret"] = 500
+	g.meta["castle"]["core"] = 1
+	g.meta["castle"]["mana"] = 2
+	g.meta["castle"]["lord_start"] = 1
+	g.meta["relics"] = ["relic_egg", "relic_key"]
+	g.meta["relic_eq"] = "relic_egg"
+	g.meta["cycle"] = 4
+	g.meta["sel_cycle"] = 4
+	g.new_run("overlord_pip", {"kind": "egg", "id": "mon_slime"})
+	check(g.run["cycle"] == 4 and g.run["mods"]["curses"].size() == 3, "4차 판에는 저주 3개")
+	check(g.run["core"] == float(cfg["core_hp"]) + 4.0 and g.mods()["core_max"] == g.run["core"], "곳간 강화: 핵 체력")
+	check(g.run["mana"] == int(cfg["start_mana"]) + 2 - 1, "시작 마석: 강화 +2, 저주 -1")
+	check(g.lord_inst()["lv"] == 2, "마왕의 단련: 시작 레벨")
+	check(g.run["bench"][0] != null and g.run["bench"][0]["id"] == "mon_slime", "불사의 알: 대기석에 말랑이")
+	var lcnt0: int = g.loot_count()
+	g.meta["relic_eq"] = "relic_key"
+	g.new_run("overlord_pip", {"kind": "egg", "id": "mon_slime"})
+	check(g.loot_count() == lcnt0 + 1, "곳간 열쇠: 전리품 후보 +1")
+	# 저주: 속성 쇠약은 해당 속성 수하만 약화
+	var ce: String = g.mods()["curse_el"]
+	var other: String = "lava" if ce != "lava" else "ice"
+	var slc: Dictionary = Rules.new_inst("mon_slime", 900)
+	var rmc: Dictionary = {"el": "swamp", "slots": [slc], "slot_lv": [0], "trap": ""}
+	var w0: Dictionary = Rules.stats(slc, rmc, d)
+	var w1: Dictionary = Rules.stats(slc, rmc, d, {"curse_el": "swamp", "curse_el_mult": 0.8})
+	check(w1["atk"] < w0["atk"] * 0.85, "속성 쇠약: 해당 속성 수하 약화")
+	check(Rules.stats(slc, rmc, d, {"curse_el": "ice"})["atk"] == w0["atk"], "속성 쇠약: 다른 속성은 그대로")
+	# 용사 스킬: 2차 전사는 방패 돌진을 준비하고 기절을 건다
+	fresh()
+	g.run["cycle"] = 2
+	g.run["wave"] = 3
+	var scs: Sim = Sim.new()
+	scs.setup(g.d, g.run, 3, 1.0)
+	scs.heroes[0]["cs_t"] = 0.01
+	var warn := false
+	var stun := false
+	var casted := false
+	for i in 80:
+		scs.step(0.05)
+		for ev in scs.events:
+			if ev["k"] == "hero_warn":
+				warn = true
+			if ev["k"] == "mon_stun":
+				stun = true
+			if ev["k"] == "hero_cs":
+				casted = true
+		scs.events.clear()
+	check(warn and casted and stun, "용사 스킬: 경고 → 시전 → 기절")
+	# 1차에는 스킬이 없다
+	g.run["cycle"] = 1
+	var sc1: Sim = Sim.new()
+	sc1.setup(g.d, g.run, 3, 1.0)
+	check(sc1.heroes.all(func(h): return h["cs"].is_empty()), "1차에는 용사 스킬이 없다")
+	# 시전 중 처치하면 취소 (효과가 나오지 않는다)
+	var sc2: Sim = Sim.new()
+	g.run["cycle"] = 2
+	sc2.setup(g.d, g.run, 3, 1.0)
+	sc2.heroes[0]["cs_t"] = 0.01
+	sc2.step(0.05)
+	sc2._kill_hero(sc2.heroes[0], null)
+	sc2.events.clear()
+	var fired := false
+	for i in 60:
+		sc2.step(0.05)
+		for ev in sc2.events:
+			if ev["k"] == "hero_cs" and ev["uid"] == sc2.heroes[0]["uid"]:
+				fired = true
+		sc2.events.clear()
+	check(not fired, "시전 중 처치하면 스킬이 취소된다")
+	# 클리어 → 다음 차수 해금, 엔딩은 최초 1회
+	fresh()
+	g.meta["cycle"] = 7
+	g.meta["sel_cycle"] = 7
+	g.meta["ending"] = false
+	g.meta["regret"] = 0
+	g.new_run("overlord_pip", {"kind": "egg", "id": "mon_slime"})
+	g.run["wave"] = int(cfg["final_wave"])
+	var sw: Sim = Sim.new()
+	sw.setup(g.d, g.run, g.run["wave"], 1.0)
+	sw.done = true
+	for h in sw.heroes:
+		h["alive"] = false
+	g.finish_battle(sw)
+	check(g.run["cleared"] and g.meta["cycle"] == 8 and g.meta["ending"] and g.run["reward"]["ending"], "7차 클리어: 8차 해금 + 엔딩")
+	check(g.meta["regret"] == Rules.cycle_reward(true, 7, 10, d), "클리어 보상 지급")
+	# 패배 → 차수 유지, 보상 지급
+	fresh()
+	g.meta["cycle"] = 3
+	g.meta["sel_cycle"] = 2
+	g.meta["regret"] = 0
+	g.new_run("overlord_pip", {"kind": "egg", "id": "mon_slime"})
+	g.run["wave"] = 4
+	g.run["core"] = 1.0
+	var sd: Sim = Sim.new()
+	sd.setup(g.d, g.run, 4, 1.0)
+	sd.core_damage = 99.0
+	sd.leaked = true
+	sd.done = true
+	g.finish_battle(sd)
+	check(g.run["over"] and g.meta["cycle"] == 3 and g.meta["regret"] == Rules.cycle_reward(false, 2, 4, d) and g.meta["regret"] > 0, "패배: 차수 유지 + 웨이브 비례 보상")
 	# 이어하기: 판을 저장했다가 그대로 복원 (정수/실수 형 유지)
 	var St: GDScript = load("res://scripts/core/save_store.gd")
 	St.run_path = "user://test_run.sav"

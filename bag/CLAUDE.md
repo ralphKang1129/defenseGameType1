@@ -28,6 +28,7 @@
 - GDScript 주의: Dictionary 값에는 `:=` 추론이 안 되므로 명시 타입을 쓴다. 불규칙 다각형은 triangulation 오류가 나므로 볼록하게 그린다.
 - 성장 시스템(등급/★업/조합/장비 3슬롯/칸 강화/속성 공명)은 `docs/progression.md` 참고. 몬스터 `gear` 는 `{weapon, armor, acc}` 딕셔너리, 강화 장비 id 는 `gear_sword+2` 형태.
 - 이어하기: 진행 중인 판은 `user://run.sav`(var_to_str, 형 보존)에 손 뗄 때마다 저장, 판이 끝나면 삭제. `save_store.gd` 의 `save_run/load_run`, `game_state.gd` 의 `save_run/resume_run`.
+- 회귀(차수/저주/마왕의 성/유물)는 `data/cycle.json` 과 `docs/progression.md` 마지막 절 참고. 전투 보정은 `run.mods`.
 - 세이브 버전은 `game_state.gd` 의 `SAVE_VERSION`. 저장 구조를 바꾸면 올린다.
 
 ## 배포

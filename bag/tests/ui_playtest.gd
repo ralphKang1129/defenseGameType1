@@ -226,5 +226,27 @@ func _init() -> void:
 	check(tap_btn("dextab", 1) and tap_btn("dextab", 0), "도감 탭 전환")
 	await frames(2)
 	check(tap_btn("back") and view.ph == view.Ph.TITLE, "도감에서 돌아오기")
+	# 마왕의 성: 구매와 유물, 차수 선택
+	await frames(2)
+	g.meta["regret"] = 200
+	g.meta["cycle"] = 3
+	check(tap_btn("castle") and view.ph == view.Ph.CASTLE, "마왕의 성 열기")
+	await frames(2)
+	check(tap_btn("cbuy", "core") and g.castle_lv("core") == 1 and g.meta["regret"] == 190, "곳간 강화 구매")
+	await frames(2)
+	check(tap_btn("ctab", 1) and view.castle_tab == 1, "유물 탭")
+	await frames(2)
+	check(tap_btn("cbuyrelic", "relic_key") and g.meta["relics"].has("relic_key") and g.meta["relic_eq"] == "relic_key", "유물 구매 + 장착")
+	await frames(2)
+	check(tap_btn("crelic", "relic_key") and g.meta["relic_eq"] == "", "유물 해제")
+	await frames(2)
+	check(tap_btn("back") and view.ph == view.Ph.TITLE, "마왕의 성에서 돌아오기")
+	await frames(2)
+	check(tap_btn("cyc+") and g.sel_cycle() == g.sel_cycle(), "차수 선택 버튼")
+	g.meta["sel_cycle"] = 3
+	await frames(2)
+	check(tap_btn("cyc-") and g.sel_cycle() == 2, "차수 내리기")
+	await frames(2)
+	check(not tap_btn("cyc+") or g.sel_cycle() == 3, "차수 올리기")
 	print(("\n전체 통과" if fails == 0 else "\n실패 %d건" % fails))
 	quit(1 if fails > 0 else 0)

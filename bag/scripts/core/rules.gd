@@ -104,7 +104,7 @@ static func set_bonus(inst: Dictionary, d: Dictionary) -> float:
 	return b
 
 # 한 몬스터의 실제 전투 능력치 (방 속성, 공명, 무리, 공생, 장비, ★, 칸 강화, 유령 반영)
-static func stats(inst: Dictionary, room: Dictionary, d: Dictionary) -> Dictionary:
+static func stats(inst: Dictionary, room: Dictionary, d: Dictionary, mods: Dictionary = {}) -> Dictionary:
 	var cfg: Dictionary = d["cfg"]
 	var md: Dictionary = d["monsters"][inst["id"]]
 	var sm: float = pow(cfg["star_mult"], int(inst.get("star", 1)) - 1)
@@ -126,7 +126,7 @@ static func stats(inst: Dictionary, room: Dictionary, d: Dictionary) -> Dictiona
 	var sb := set_bonus(inst, d)
 	var mh := element_mult(md["element"], room["el"], cfg) * (1.0 + sb)
 	var ma := mh
-	var res := resonance_bonus(room, md["element"], d)
+	var res := resonance_bonus(room, md["element"], d) * float(mods.get("res_mult", 1.0))
 	mh *= 1.0 + res
 	ma *= 1.0 + res
 	var lvb: float = 1.0 + cfg["slot_up_gain"] * slot_level(room, inst)
@@ -148,7 +148,11 @@ static func stats(inst: Dictionary, room: Dictionary, d: Dictionary) -> Dictiona
 		var gm: float = minf(cfg["ghost_base"] + inst["glvl"] * cfg["ghost_level_gain"], cfg["ghost_max"])
 		mh *= gm
 		ma *= gm
-	var mm: float = cfg.get("mon_mult", 1.0)
+	var mm: float = cfg.get("mon_mult", 1.0) * float(mods.get("mon_mult", 1.0))
+	if inst.get("lord", false):
+		mm *= float(mods.get("lord_mult", 1.0))
+	if mods.get("curse_el", "") == md["element"]:
+		mm *= float(mods.get("curse_el_mult", 0.8))
 	return {"hp": round(hp * mh * mm), "atk": atk * ma * mm, "cd": cd, "dtype": dtype, "regen": regen}
 
 static func hero_scale(wave: int, cfg: Dictionary) -> float:
@@ -165,7 +169,7 @@ static func is_boss_wave(wave: int, d: Dictionary) -> bool:
 	return false
 
 # 웨이브 힌트 문구
-static func wave_hint(wave: int, d: Dictionary) -> String:
+static func wave_hint(wave: int, d: Dictionary, cycle: int = 1) -> String:
 	var parts: Array = []
 	var seen := {}
 	for e in d["waves"][wave - 1]:
@@ -180,6 +184,33 @@ static func wave_hint(wave: int, d: Dictionary) -> String:
 		parts.append("회복: 빨리 처치")
 	if seen.has("hero_archer"):
 		parts.append("궁수: 약한 몬스터 저격")
+	for hid in seen:
+		var cs := hero_cs(hid, cycle, d)
+		if not cs.is_empty():
+			parts.append("주의 " + cs["hint"])
 	if is_boss_wave(wave, d):
 		parts.append("보스 웨이브")
 	return "  /  ".join(parts) if not parts.is_empty() else "무난한 상대예요"
+
+# ---------- 회귀(차수) ----------
+# 차수 c 에서 걸리는 저주 id 목록 (2차부터 하나씩 쌓인다)
+static func curses_for(cycle: int, d: Dictionary) -> Array:
+	var all: Array = d["cycle"]["curses"]
+	var n := mini(maxi(0, cycle - 1), all.size())
+	return all.slice(0, n).map(func(c): return c["id"])
+
+static func cycle_hero_mult(cycle: int, d: Dictionary) -> float:
+	return 1.0 + float(d["cycle"]["hero_gain"]) * maxi(0, cycle - 1)
+
+# 차수에서 해금된 용사 스킬 (없으면 빈 딕셔너리)
+static func hero_cs(hero_id: String, cycle: int, d: Dictionary) -> Dictionary:
+	var t: Dictionary = d["cycle"]["hero_skills"]
+	if t.has(hero_id) and cycle >= int(t[hero_id]["cycle"]):
+		return t[hero_id]
+	return {}
+
+static func cycle_reward(won: bool, cycle: int, wave: int, d: Dictionary) -> int:
+	var r: Dictionary = d["cycle"]["reward"]
+	if won:
+		return int(r["clear_base"] + r["clear_cycle"] * (cycle - 1))
+	return int(round(r["defeat_per_wave"] * wave * (1.0 + r["defeat_cycle_gain"] * (cycle - 1))))

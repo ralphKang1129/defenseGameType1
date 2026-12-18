@@ -9,7 +9,7 @@ const Sim := preload("res://scripts/core/sim.gd")
 const MonsterArt := preload("res://scripts/monster_art.gd")
 var _art := MonsterArt.new()
 
-enum Ph { TITLE, STARTER, PREP, BATTLE, LOOT, OVER, CLEAR, DEX }
+enum Ph { TITLE, STARTER, PREP, BATTLE, LOOT, OVER, CLEAR, DEX, CASTLE }
 
 const W := 720.0
 const H := 1280.0
@@ -50,6 +50,8 @@ var ov_pick := 0
 var show_help := false
 var dex_sel := ""
 var dex_tab := 0
+var castle_tab := 0
+var show_curses := false
 var nosave := false
 var shake := 0.0
 var t_anim := 0.0
@@ -80,7 +82,17 @@ func _demo(kind: String) -> void:
 	game.meta["seen"] = ["hero_warrior", "hero_mage", "hero_rogue", "hero_cleric"]
 	game.meta["ghosts"] = [{"id": "mon_slime", "hb": 6.0, "ab": 1.0, "lvl": 1}, {"id": "mon_ghoul", "hb": 3.0, "ab": 2.0, "lvl": 0}]
 	game.meta["tutorial"] = true
+	game.meta["cycle"] = 3
+	game.meta["sel_cycle"] = 3
+	game.meta["regret"] = 85
+	game.meta["castle"] = {"core": 2, "train": 1, "lord_start": 1}
+	game.meta["relics"] = ["relic_key", "relic_crown"]
+	game.meta["relic_eq"] = "relic_crown"
 	if kind == "title":
+		return
+	if kind == "castle" or kind == "relic":
+		ph = Ph.CASTLE
+		castle_tab = 0 if kind == "castle" else 1
 		return
 	if kind == "dex" or kind == "dex2" or kind == "dex3":
 		ph = Ph.DEX
@@ -91,6 +103,9 @@ func _demo(kind: String) -> void:
 		_open_starter()
 		starter_sel = 1
 		return
+	if kind == "cycle" or kind == "ending":
+		game.meta["sel_cycle"] = 5
+		game.meta["cycle"] = 5
 	game.new_run("overlord_pip", {"kind": "egg", "id": "mon_slime"})
 	var r: Dictionary = game.run
 	r["wave"] = 6
@@ -151,11 +166,15 @@ func _demo(kind: String) -> void:
 		ph = Ph.LOOT
 		t_loot = 2.0
 	elif kind == "over":
+		r["reward"] = {"regret": 27, "cycle": 3, "cycle_up": false, "ending": false}
 		r["over"] = true
 		ph = Ph.OVER
-	elif kind == "clear":
+	elif kind == "clear" or kind == "ending":
 		r["cleared"] = true
+		r["reward"] = {"regret": 105, "cycle": 5, "cycle_up": true, "ending": kind == "ending"}
 		ph = Ph.CLEAR
+	elif kind == "cycle":
+		show_curses = true
 
 # ---------- 그리기 보조 ----------
 func _style(fill: Color, border: Color, r: int, bw: int) -> StyleBoxFlat:
@@ -480,6 +499,14 @@ func _consume_events() -> void:
 				var uid2: int = e["uid"]
 				var rp := _hero_pos(uid2) if e["k"] == "revive_hero" else _mon_pos(uid2)
 				floats.append({"pos": rp + Vector2(0, -50), "txt": "부활!", "col": Color("fff3a0"), "t": 1.0})
+			"hero_warn":
+				flash[e["uid"]] = 0.6
+				floats.append({"pos": _hero_pos(e["uid"]) + Vector2(0, -78), "txt": e["name"] + " 준비!", "col": Color("ffa24a"), "t": 1.2})
+			"hero_cs":
+				floats.append({"pos": _hero_pos(e["uid"]) + Vector2(0, -78), "txt": e["name"] + "!", "col": C_RED, "t": 1.2})
+				shake = maxf(shake, 0.25)
+			"mon_stun":
+				floats.append({"pos": _mon_pos(e["uid"]) + Vector2(0, -60), "txt": "기절!", "col": C_GOLD, "t": 1.1})
 			"lord_skill":
 				floats.append({"pos": room_rect(e["room"]).get_center() + Vector2(0, -30), "txt": e["name"] + "!", "col": Color("ffd96a"), "t": 1.3})
 			"core_hit":
@@ -656,6 +683,25 @@ func _on_button(id: String, arg: Variant) -> void:
 				_open_starter()
 				if not game.meta["tutorial"]:
 					show_help = true
+		"cyc-":
+			game.change_cycle(-1)
+		"cyc+":
+			game.change_cycle(1)
+		"castle":
+			ph = Ph.CASTLE
+			castle_tab = 0
+		"ctab":
+			castle_tab = int(arg)
+		"cbuy":
+			_say(game.buy_castle(String(arg)))
+		"cbuyrelic":
+			_say(game.buy_relic(String(arg)))
+		"crelic":
+			game.equip_relic(String(arg))
+		"curses":
+			show_curses = true
+		"curse_ok":
+			show_curses = false
 		"continue":
 			if game.resume_run():
 				ov_pick = maxi(0, game.d["overlord_order"].find(game.run["overlord"]))
@@ -755,10 +801,13 @@ func _draw() -> void:
 		Ph.TITLE: _draw_title()
 		Ph.STARTER: _draw_starter()
 		Ph.DEX: _draw_dex()
+		Ph.CASTLE: _draw_castle()
 		_: _draw_dungeon()
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	if show_help:
 		_draw_help()
+	if show_curses:
+		_draw_curses()
 	if toast_t > 0:
 		var a := minf(1.0, toast_t * 2.0)
 		_panel(Rect2(60, 600, 600, 60), Color(0, 0, 0, 0.82 * a), Color(0, 0, 0, 0), 14, 0)
@@ -807,25 +856,100 @@ func _draw_title() -> void:
 			_text_c("해금 조건", Vector2(cen.x, rc.position.y + 280), 18, C_DIM)
 			_text_c(od["unlock"], Vector2(cen.x, rc.position.y + 310), 20, C_DIM)
 		_area("ov", rc, i)
-	_text_c("최고 기록 %d웨이브   클리어 %d회   도감 %d/%d" % [game.meta["best"], game.meta["clears"], game.meta["owned"].size(), game.d["monster_order"].size()], Vector2(360, 680), 22, C_DIM)
+	var cyc_t: int = game.sel_cycle()
+	_text_c("최고 기록 %d웨이브   클리어 %d회   도감 %d/%d" % [game.meta["best"], game.meta["clears"], game.meta["owned"].size(), game.d["monster_order"].size()], Vector2(360, 652), 20, C_DIM)
+	_btn("cyc-", Rect2(110, 676, 110, 56), "이전", cyc_t > 1, Color("4a4468"), 22)
+	_btn("cyc+", Rect2(500, 676, 110, 56), "다음", cyc_t < int(game.meta["cycle"]), Color("4a4468"), 22)
+	_text_c("원정 %d차%s" % [cyc_t, " (무한)" if cyc_t > int(game.d["cycle"]["ending_cycle"]) else ""], Vector2(360, 698), 30, C_GOLD)
+	var cn: Array = Rules.curses_for(cyc_t, game.d).map(func(id): return _curse_name(id))
+	_text_c("용사 +%d%%  저주: %s" % [int(round((Rules.cycle_hero_mult(cyc_t, game.d) - 1.0) * 100)), " · ".join(cn) if not cn.is_empty() else "없음"], Vector2(360, 750), 17, C_RED if not cn.is_empty() else C_DIM)
 	var sv: Dictionary = game.saved_run()
-	var oy := 0.0
+	var unlocked_ov: bool = game.overlord_unlocked(ids[ov_pick])
+	var y := 780.0
 	if not sv.is_empty():
-		oy = 110.0
-		var on: String = game.d["overlords"][sv["overlord"]]["name"]
-		_btn("continue", Rect2(150, 730, 420, 100), "이어하기  %d웨이브" % int(sv["wave"]), true, Color("3f8f5a"), 38)
-		_text_c("%s · 핵 %d · 마석 %d" % [on, int(sv["core"]), int(sv["mana"])], Vector2(360, 850), 20, C_DIM)
-	_btn("start", Rect2(150, 740 + oy + (20 if oy > 0 else 0), 420, 100 if oy == 0 else 84), "새로 시작" if oy > 0 else "던전 열기", game.overlord_unlocked(ids[ov_pick]), C_BTN, 40 if oy == 0 else 32)
-	var by := 870.0 + oy + (40 if oy > 0 else 0)
-	_btn("dex", Rect2(150, by, 200, 74), "도감", true, Color("4a4468"), 28)
-	_btn("help", Rect2(370, by, 200, 74), "이용법", true, Color("4a4468"), 28)
-	_text_c("유령 %d마리 대기 중" % game.meta["ghosts"].size(), Vector2(360, by + 130), 22, Color("9fd8ff") if not game.meta["ghosts"].is_empty() else C_DIM)
-	if oy > 0:
-		_text_c("새로 시작하면 이어하기 기록은 사라져요", Vector2(360, by + 100), 18, C_DIM)
+		_btn("continue", Rect2(150, y, 420, 90), "이어하기  %d웨이브 (%d차)" % [int(sv["wave"]), int(sv.get("cycle", 1))], true, Color("3f8f5a"), 32)
+		_text_c("%s · 핵 %d · 마석 %d" % [game.d["overlords"][sv["overlord"]]["name"], int(sv["core"]), int(sv["mana"])], Vector2(360, y + 108), 18, C_DIM)
+		y += 128.0
+		_btn("start", Rect2(150, y, 420, 70), "새로 시작 (저장 삭제)", unlocked_ov, C_BTN, 28)
+		y += 90.0
+	else:
+		_btn("start", Rect2(150, y, 420, 96), "던전 열기", unlocked_ov, C_BTN, 40)
+		y += 118.0
+	_btn("dex", Rect2(30, y, 200, 70), "도감", true, Color("4a4468"), 26)
+	_btn("castle", Rect2(250, y, 220, 70), "마왕의 성", true, Color("8a5a2a"), 26)
+	_btn("help", Rect2(490, y, 200, 70), "이용법", true, Color("4a4468"), 26)
+	_text_c("%s %d   ·   유령 %d마리 대기 중" % [game.currency_name(), int(game.meta["regret"]), game.meta["ghosts"].size()], Vector2(360, y + 104), 22, Color("9fd8ff") if not game.meta["ghosts"].is_empty() else C_DIM)
+
+func _curse_name(id: String) -> String:
+	for c in game.d["cycle"]["curses"]:
+		if c["id"] == id:
+			return c["name"]
+	return id
+
+# ---------- 마왕의 성 (영구 강화) ----------
+func _draw_castle() -> void:
+	_text_c("마왕의 성", Vector2(360, 56), 44, C_GOLD)
+	_text_c("%s  %d" % [game.currency_name(), int(game.meta["regret"])], Vector2(360, 108), 26, Color("9fd8ff"))
+	var tabs := ["곳간 강화", "유물 (1개 장착)"]
+	for i in 2:
+		_btn("ctab", Rect2(24 + i * 340, 136, 332, 56), tabs[i], true, C_BTN if castle_tab == i else Color("3a3550"), 24, i)
+	var y := 214.0
+	if castle_tab == 0:
+		for e in game.d["cycle"]["castle"]:
+			var lv: int = game.castle_lv(e["id"])
+			var cost: int = game.castle_cost(e["id"])
+			_panel(Rect2(24, y, 672, 90), C_PANEL, Color(1, 1, 1, 0.12), 14, 2)
+			_text(e["name"], Vector2(44, y + 36), 26)
+			_text("Lv %d/%d" % [lv, int(e["max"])], Vector2(260, y + 36), 20, C_GOLD)
+			_text(e["desc"], Vector2(44, y + 68), 18, C_DIM)
+			_btn("cbuy", Rect2(550, y + 12, 130, 66), "최대" if cost < 0 else "강화 %d" % cost, cost >= 0 and int(game.meta["regret"]) >= cost, Color("8a5a2a"), 24, e["id"])
+			y += 100.0
+	else:
+		for e in game.d["cycle"]["relics"]:
+			var own: bool = game.meta["relics"].has(e["id"])
+			var eq: bool = game.meta["relic_eq"] == e["id"]
+			_panel(Rect2(24, y, 672, 90), C_PANEL, C_GOLD if eq else Color(1, 1, 1, 0.12), 14, 3 if eq else 2)
+			_text(e["name"], Vector2(44, y + 36), 26)
+			_text(e["desc"], Vector2(44, y + 68), 18, C_DIM)
+			if own:
+				_btn("crelic", Rect2(550, y + 12, 130, 66), "해제" if eq else "장착", true, Color("3f8f5a") if not eq else Color("6a4fd8"), 24, e["id"])
+			else:
+				_btn("cbuyrelic", Rect2(550, y + 12, 130, 66), "구매 %d" % int(e["cost"]), int(game.meta["regret"]) >= int(e["cost"]), Color("8a5a2a"), 22, e["id"])
+			y += 100.0
+	_btn("back", Rect2(210, 1170, 300, 80), "돌아가기", true, C_BTN, 30)
+
+func _draw_curses() -> void:
+	_modal = true
+	draw_rect(Rect2(0, 0, W, H), Color(0, 0, 0, 0.75))
+	_panel(Rect2(40, 260, 640, 620), C_PANEL, C_RED, 22, 3)
+	var cyc: int = int(game.run.get("cycle", 1))
+	_text_c("원정 %d차" % cyc, Vector2(360, 320), 40, C_GOLD)
+	_text_c("용사 능력 +%d%%" % int(round((Rules.cycle_hero_mult(cyc, game.d) - 1.0) * 100)), Vector2(360, 372), 24)
+	var y := 430.0
+	var active: Array = game.mods().get("curses", [])
+	if active.is_empty():
+		_text_c("걸린 저주가 없어요", Vector2(360, y + 20), 24, C_DIM)
+	for c in game.d["cycle"]["curses"]:
+		if not active.has(c["id"]):
+			continue
+		var extra := ""
+		if c["id"] == "el":
+			extra = " (%s)" % _ename(game.mods()["curse_el"])
+		_text(c["name"] + extra, Vector2(80, y), 24, C_RED)
+		_text(c["desc"], Vector2(80, y + 28), 18, C_DIM)
+		y += 62.0
+	var rel: String = game.mods().get("relic", "")
+	if rel != "":
+		_text("유물: " + game.relic_def(rel)["name"], Vector2(80, 820), 22, C_GOLD)
+	_btn("curse_ok", Rect2(210, 840, 300, 64), "닫기", true, C_BTN, 26)
 
 func _draw_starter() -> void:
 	_text_c("함께 시작할 수하를 고르세요", Vector2(360, 80), 36, C_GOLD)
-	_text_c("알에서 갓 깨어난 수하들이에요", Vector2(360, 124), 20, C_DIM)
+	var cs_ids: Array = Rules.curses_for(game.sel_cycle(), game.d)
+	if cs_ids.is_empty():
+		_text_c("알에서 갓 깨어난 수하들이에요", Vector2(360, 124), 20, C_DIM)
+	else:
+		_text_c("%d차 원정  저주: %s" % [game.sel_cycle(), " · ".join(cs_ids.map(func(id): return _curse_name(id)))], Vector2(360, 124), 18, C_RED)
 	for i in starter_opts.size():
 		var id: String = starter_opts[i]["id"]
 		var md: Dictionary = game.d["monsters"][id]
@@ -989,14 +1113,21 @@ func _draw_dex_recipes() -> void:
 
 func _draw_hud() -> void:
 	_text("웨이브 %d / %d" % [game.run["wave"], game.cfg["final_wave"]], Vector2(24, 46), 30)
+	var cyc: int = int(game.run.get("cycle", 1))
+	var ncurse: int = game.mods().get("curses", []).size()
+	var ctxt := "%d차" % cyc + (" · 저주 %d" % ncurse if ncurse > 0 else "")
+	var cw := 76.0 + (84.0 if ncurse > 0 else 0.0)
+	_chip(ctxt, Rect2(214, 18, cw, 34), Color("7a3a8a") if ncurse > 0 else Color("4a4468"), 18)
+	_area("curses", Rect2(214, 18, cw, 34))
 	if Rules.is_boss_wave(game.run["wave"], game.d):
-		_chip("보스", Rect2(210, 20, 64, 32), Color("b03a48"), 18)
+		_chip("보스", Rect2(214 + cw + 8, 20, 64, 32), Color("b03a48"), 18)
 	_text("마석 %d" % game.run["mana"], Vector2(0, 46), 28, Color("c9a6ff"), 696, HORIZONTAL_ALIGNMENT_RIGHT)
 	var core_rc := Rect2(20, 74, 680, 70)
 	_panel(core_rc, Color("3a2e1a"), C_GOLD, 14, 3)
 	_text("곳간(핵)", Vector2(36, 118), 22, C_GOLD)
-	_bar(Rect2(150, 94, 420, 26), game.run["core"] / game.cfg["core_hp"], C_GOLD)
-	_text("%d/%d" % [ceil(game.run["core"]), game.cfg["core_hp"]], Vector2(150, 114), 20, C_INK, 420, HORIZONTAL_ALIGNMENT_CENTER)
+	var cmax: float = game.mods().get("core_max", game.cfg["core_hp"])
+	_bar(Rect2(150, 94, 420, 26), game.run["core"] / cmax, C_GOLD)
+	_text("%d/%d" % [ceil(game.run["core"]), int(cmax)], Vector2(150, 114), 20, C_INK, 420, HORIZONTAL_ALIGNMENT_CENTER)
 	var lord: Variant = game.lord_inst()
 	if lord != null:
 		_text("마왕 Lv%d" % lord["lv"], Vector2(580, 106), 20, C_GOLD)
@@ -1070,7 +1201,7 @@ func _draw_slot(r: int, s: int, room: Dictionary) -> void:
 		_panel(rc, Color(0, 0, 0, 0), C_GOLD, 12, 4)
 
 func _mon_labels(inst: Dictionary, room: Dictionary, rc: Rect2) -> void:
-	var st: Dictionary = Rules.stats(inst, room, game.d)
+	var st: Dictionary = Rules.stats(inst, room, game.d, game.mods())
 	_text_c("공%d 체%d" % [round(st["atk"]), st["hp"]], Vector2(rc.position.x + 43, rc.end.y - 14), 16, C_TEXT)
 	var md: Dictionary = game.d["monsters"][inst["id"]]
 	var m := Rules.element_mult(md["element"], room["el"], game.cfg)
@@ -1230,7 +1361,7 @@ func _draw_info() -> void:
 		var md: Dictionary = game.d["monsters"][inst["id"]]
 		var is_room: bool = sel["loc"]["k"] == "room"
 		var room: Dictionary = game.run["rooms"][sel["loc"]["r"]] if is_room else {"el": md["element"], "slots": [inst], "slot_lv": [0]}
-		var st: Dictionary = Rules.stats(inst, room, game.d)
+		var st: Dictionary = Rules.stats(inst, room, game.d, game.mods())
 		var is_lord: bool = inst.get("lord", false)
 		_text(md["name"] + (" (유령)" if inst["ghost"] else ""), Vector2(x, y + 36), 27)
 		var nx: float = x + FONT.get_string_size(md["name"] + (" (유령)" if inst["ghost"] else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x + 12
@@ -1330,7 +1461,7 @@ func _draw_info() -> void:
 		for e in game.d["waves"][game.run["wave"] - 1]:
 			names.append("%s×%d" % [game.d["heroes"][e[0]]["name"], int(e[1])])
 		_text(" ".join(names), Vector2(x, y + 76), 22, C_TEXT)
-		_para(Rules.wave_hint(game.run["wave"], game.d), Vector2(x, y + 112), 19, C_GOLD, 640, 26)
+		_para(Rules.wave_hint(game.run["wave"], game.d, int(game.run.get("cycle", 1))), Vector2(x, y + 112), 19, C_GOLD, 640, 26)
 		_text("몬스터/방/칸/아이템을 탭하면 자세히 보여요. 끌어서 옮기세요.", Vector2(x, y + 200), 16, C_DIM)
 
 func _draw_loot() -> void:
@@ -1388,7 +1519,7 @@ func _draw_loot() -> void:
 func _draw_over() -> void:
 	_modal = true
 	draw_rect(Rect2(0, 0, W, H), Color(0, 0, 0, 0.78))
-	_panel(Rect2(40, 220, 640, 760), C_PANEL, C_RED, 22, 3)
+	_panel(Rect2(40, 220, 640, 770), C_PANEL, C_RED, 22, 3)
 	_text_c("던전이 무너졌다...", Vector2(360, 290), 44, C_RED)
 	_text_c("%d웨이브에서 곳간을 빼앗겼어요" % game.run["wave"], Vector2(360, 346), 24)
 	_text_c("가장 활약한 수하가 유령이 되어 돌아와요", Vector2(360, 400), 22, Color("9fd8ff"))
@@ -1399,15 +1530,32 @@ func _draw_over() -> void:
 		_draw_monster(m["id"], Vector2(cx, 520), 120, 0.0, true)
 		_text_c(game.d["monsters"][m["id"]]["name"], Vector2(cx, 620), 24)
 		_text_c("누적 피해 %d" % int(m["dealt"]), Vector2(cx, 654), 18, C_DIM)
-	_text_c("최고 기록 %d웨이브" % game.meta["best"], Vector2(360, 740), 24, C_GOLD)
-	_btn("title", Rect2(150, 820, 420, 90), "다시 도전", true, C_BTN, 34)
+	_text_c("최고 기록 %d웨이브" % game.meta["best"], Vector2(360, 722), 22, C_DIM)
+	var rw: Dictionary = game.run.get("reward", {})
+	_text_c("%s +%d" % [game.currency_name(), int(rw.get("regret", 0))], Vector2(360, 774), 32, Color("9fd8ff"))
+	_text_c("마왕의 성에서 곳간을 강화하고 다시 회귀해요", Vector2(360, 820), 20, C_DIM)
+	_btn("title", Rect2(150, 870, 420, 90), "다시 도전", true, C_BTN, 34)
 
 func _draw_clear() -> void:
 	_modal = true
 	draw_rect(Rect2(0, 0, W, H), Color(0, 0, 0, 0.78))
-	_panel(Rect2(40, 260, 640, 640), C_PANEL, C_GOLD, 22, 3)
-	_text_c("곳간을 지켜냈다!", Vector2(360, 340), 46, C_GOLD)
-	_text_c("용사들은 빈손으로 돌아갔어요", Vector2(360, 396), 24)
-	_draw_overlord(game.run["overlord"], Vector2(360, 540), 140)
-	_text_c("클리어 %d회  도감 %d/%d" % [game.meta["clears"], game.meta["owned"].size(), game.d["monster_order"].size()], Vector2(360, 690), 24, C_DIM)
-	_btn("title", Rect2(150, 760, 420, 90), "처음으로", true, C_BTN, 34)
+	var rw: Dictionary = game.run.get("reward", {})
+	var end: bool = rw.get("ending", false)
+	_panel(Rect2(40, 180, 640, 880), C_PANEL, C_GOLD, 22, 3)
+	_text_c(game.d["cycle"]["ending"]["title"] if end else "곳간을 지켜냈다!", Vector2(360, 250), 46, C_GOLD)
+	_draw_overlord(game.run["overlord"], Vector2(360, 400), 130)
+	if end:
+		var y := 520.0
+		for ln in game.d["cycle"]["ending"]["lines"]:
+			_text_c(ln, Vector2(360, y), 22)
+			y += 38.0
+	else:
+		_text_c("용사들은 빈손으로 돌아갔어요", Vector2(360, 530), 24)
+	_text_c("%d차 원정 클리어   도감 %d/%d" % [int(rw.get("cycle", 1)), game.meta["owned"].size(), game.d["monster_order"].size()], Vector2(360, 700), 22, C_DIM)
+	_text_c("%s +%d" % [game.currency_name(), int(rw.get("regret", 0))], Vector2(360, 760), 32, Color("9fd8ff"))
+	if rw.get("cycle_up", false):
+		_text_c("%d차 원정이 열렸어요" % (int(rw["cycle"]) + 1), Vector2(360, 820), 26, C_RED)
+		_text_c("용사들이 더 강해져서, 새 기술을 익히고 돌아와요", Vector2(360, 858), 19, C_DIM)
+	if end:
+		_text_c("이제 끝없는 원정이 이어져요", Vector2(360, 896), 19, C_GOLD)
+	_btn("title", Rect2(150, 940, 420, 90), "처음으로", true, C_BTN, 34)
