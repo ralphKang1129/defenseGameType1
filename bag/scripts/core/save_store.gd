@@ -1,22 +1,56 @@
 extends RefCounted
 # user://save.json 저장/불러오기 (웹에서는 브라우저 저장소에 보관됨)
+# 웹에서는 IndexedDB(user://)가 폰 브라우저에서 자주 유실되므로 localStorage 에도 이중 저장한다.
 
 const PATH := "user://save.json"
+const LS_PREFIX := "bag_hero_"
+
+static func _web() -> bool:
+	return OS.has_feature("web")
+
+static func _ls_set(key: String, text: String) -> void:
+	if not _web():
+		return
+	var js: Object = JavaScriptBridge.get_interface("localStorage")
+	if js != null:
+		js.setItem(LS_PREFIX + key, text)
+
+static func _ls_get(key: String) -> String:
+	if not _web():
+		return ""
+	var js: Object = JavaScriptBridge.get_interface("localStorage")
+	if js == null:
+		return ""
+	var v: Variant = js.getItem(LS_PREFIX + key)
+	return v if v is String else ""
+
+static func _ls_del(key: String) -> void:
+	if not _web():
+		return
+	var js: Object = JavaScriptBridge.get_interface("localStorage")
+	if js != null:
+		js.removeItem(LS_PREFIX + key)
 
 static func save(data: Dictionary) -> void:
+	var txt := JSON.stringify(data)
+	_ls_set("save", txt)
 	var f := FileAccess.open(PATH, FileAccess.WRITE)
 	if f == null:
 		push_warning("저장 실패")
 		return
-	f.store_string(JSON.stringify(data))
+	f.store_string(txt)
 
 static func load_data() -> Dictionary:
-	if not FileAccess.file_exists(PATH):
+	var txt := ""
+	if FileAccess.file_exists(PATH):
+		var f := FileAccess.open(PATH, FileAccess.READ)
+		if f != null:
+			txt = f.get_as_text()
+	if txt == "":
+		txt = _ls_get("save")
+	if txt == "":
 		return {}
-	var f := FileAccess.open(PATH, FileAccess.READ)
-	if f == null:
-		return {}
-	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	var parsed: Variant = JSON.parse_string(txt)
 	return parsed if parsed is Dictionary else {}
 
 # ---------- 진행 중인 판 (이어하기) ----------
@@ -24,21 +58,28 @@ static func load_data() -> Dictionary:
 static var run_path := "user://run.sav"
 
 static func save_run(run: Dictionary) -> void:
+	var txt := var_to_str(run)
+	_ls_set("run", txt)
 	var f := FileAccess.open(run_path, FileAccess.WRITE)
 	if f == null:
 		push_warning("판 저장 실패")
 		return
-	f.store_string(var_to_str(run))
+	f.store_string(txt)
 
 static func load_run() -> Dictionary:
-	if not FileAccess.file_exists(run_path):
+	var txt := ""
+	if FileAccess.file_exists(run_path):
+		var f := FileAccess.open(run_path, FileAccess.READ)
+		if f != null:
+			txt = f.get_as_text()
+	if txt == "":
+		txt = _ls_get("run")
+	if txt == "":
 		return {}
-	var f := FileAccess.open(run_path, FileAccess.READ)
-	if f == null:
-		return {}
-	var v: Variant = str_to_var(f.get_as_text())
+	var v: Variant = str_to_var(txt)
 	return v if v is Dictionary else {}
 
 static func clear_run() -> void:
+	_ls_del("run")
 	if FileAccess.file_exists(run_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(run_path))
