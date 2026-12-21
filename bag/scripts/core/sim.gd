@@ -20,6 +20,11 @@ var saint_revive := 0
 const Rules := preload("res://scripts/core/rules.gd")
 var mods: Dictionary = {}
 var cycle := 1
+# 지휘: 화면에서 직접 플레이할 때 쓰는 개입 (봇/건너뛰기는 manual=false 라 예전 방식 그대로)
+var manual := false
+var cmd := 0.0
+var cmd_max := 100.0
+var stat := {"cs": 0, "lord": 0, "stagger": 0, "cancel": 0, "guard": 0, "guard_abs": 0}
 
 func setup(d_: Dictionary, run: Dictionary, wave: int, trap_mult_: float = 1.0) -> void:
 	d = d_
@@ -27,6 +32,8 @@ func setup(d_: Dictionary, run: Dictionary, wave: int, trap_mult_: float = 1.0) 
 	trap_mult = trap_mult_
 	mods = run.get("mods", {})
 	cycle = int(run.get("cycle", 1))
+	cmd_max = float(cfg.get("cmd_max", 100.0))
+	cmd = minf(cmd_max, float(cfg.get("cmd_start", 40.0)) + float(mods.get("cmd_start_add", 0.0)))
 	for r in run["rooms"].size():
 		var room: Dictionary = run["rooms"][r]
 		var units: Array = []
@@ -53,7 +60,7 @@ func setup(d_: Dictionary, run: Dictionary, wave: int, trap_mult_: float = 1.0) 
 			heroes.append({"uid": _uid, "id": e[0], "skill": hd["skill"], "hp": hp, "maxhp": hp, "atk": hd["atk"] * g,
 				"cd": hd["cd"], "t": hd["cd"] * (0.6 + 0.12 * n), "dtype": hd["dtype"], "phys_res": hd["phys_res"],
 				"mag_res": hd["mag_res"], "alive": true, "poison_t": 0.0, "slow_t": 0.0, "skill_t": 2.0, "g": g,
-				"killed_by": -1, "el": hd["element"], "cs": Rules.hero_cs(e[0], cycle, d), "cs_t": 0.0, "cast": 0.0, "enraged": false})
+				"killed_by": -1, "dealt": 0.0, "kills": 0, "el": hd["element"], "cs": Rules.hero_cs(e[0], cycle, d), "cs_t": 0.0, "cast": 0.0, "enraged": false})
 			var hh: Dictionary = heroes[heroes.size() - 1]
 			if not hh["cs"].is_empty() and hh["cs"].has("period"):
 				hh["cs_t"] = hh["cs"]["period"] * (0.7 + 0.15 * n)
@@ -138,16 +145,27 @@ func _hit_mon(h: Dictionary, m: Dictionary, mult: float) -> void:
 	elif m["trait"] == "physres" and h["dtype"] == "phys":
 		dmg *= 0.5
 	dmg = maxf(1.0, dmg)
+	var sh: float = m.get("shield", 0.0)
+	if sh > 0.0:
+		var ab := minf(sh, dmg)
+		m["shield"] = sh - ab
+		dmg -= ab
+		stat["guard_abs"] += int(ab)
+		events.append({"k": "guard_hit", "uid": m["uid"], "v": int(ab)})
+		if dmg <= 0.0:
+			return
 	m["hp"] -= dmg
+	h["dealt"] += dmg
 	events.append({"k": "mon_hit", "uid": m["uid"], "v": int(round(dmg)), "src": h["uid"], "mu": mu})
 	if m["hp"] <= 0 and m["alive"]:
+		h["kills"] += 1
 		_kill_mon(m)
 
 func _enter_room() -> void:
 	var room: Dictionary = rooms[cur]
 	events.append({"k": "enter", "room": cur})
 	for m in alive_mons(cur):
-		if m["lord_skill"] != "":
+		if m["lord_skill"] != "" and not manual:
 			_lord_skill(m)
 			m["lord_skill"] = ""
 	var trap: String = room["trap"]
@@ -194,6 +212,15 @@ func step(dt: float) -> void:
 	if done:
 		return
 	time += dt
+	cmd = minf(cmd_max, cmd + float(cfg.get("cmd_regen", 4.0)) * float(mods.get("cmd_regen_mult", 1.0)) * dt)
+	for r in rooms:
+		for m in r["mons"]:
+			if m.get("lord_cd", 0.0) > 0.0:
+				m["lord_cd"] -= dt
+			if m.get("shield_t", 0.0) > 0.0:
+				m["shield_t"] -= dt
+				if m["shield_t"] <= 0.0:
+					m["shield"] = 0.0
 	for h in alive_heroes():
 		if h["poison_t"] > 0:
 			h["poison_t"] -= dt
@@ -342,6 +369,7 @@ func _strongest(mons: Array) -> Dictionary:
 
 func _cs_effect(h: Dictionary, cs: Dictionary) -> void:
 	var living := alive_mons(cur)
+	stat["cs"] += 1
 	events.append({"k": "hero_cs", "uid": h["uid"], "name": cs["name"], "kind": cs["kind"]})
 	match cs["kind"]:
 		"heal_all":
@@ -372,3 +400,71 @@ func _cs_effect(h: Dictionary, cs: Dictionary) -> void:
 			for m in living:
 				m["weak"] = cs["dur"]
 				m["weak_mult"] = cs["mult"]
+
+
+# ---------- 플레이어 개입 ----------
+func lord_unit() -> Dictionary:
+	if cur >= rooms.size():
+		return {}
+	for m in alive_mons(cur):
+		if m["lord_skill"] != "":
+			return m
+	return {}
+
+func lord_ready() -> bool:
+	var m := lord_unit()
+	return not m.is_empty() and m.get("lord_cd", 0.0) <= 0.0 and phase == "fight" and not done
+
+func lord_cd_left() -> float:
+	var m := lord_unit()
+	return 0.0 if m.is_empty() else maxf(0.0, m.get("lord_cd", 0.0))
+
+func do_lord() -> bool:
+	if not lord_ready():
+		return false
+	var m := lord_unit()
+	m["lord_cd"] = float(cfg.get("lord_cd", 12.0))
+	stat["lord"] += 1
+	_lord_skill(m)
+	return true
+
+# 용사 견제: 시전 중이면 기술을 끊고 (기세 일부 환급), 아니면 잠깐 행동을 늦춘다
+func do_stagger(uid: int) -> bool:
+	var cost := float(cfg.get("cmd_stagger_cost", 35.0))
+	if cmd < cost or phase != "fight" or done:
+		return false
+	for h in heroes:
+		if h["uid"] != uid or not h["alive"]:
+			continue
+		cmd -= cost
+		stat["stagger"] += 1
+		var cancelled := false
+		if h["cast"] > 0.0:
+			cancelled = true
+			stat["cancel"] += 1
+			h["cast"] = 0.0
+			if not h["cs"].is_empty() and h["cs"].has("period"):
+				h["cs_t"] = h["cs"]["period"]
+			cmd = minf(cmd_max, cmd + float(cfg.get("cmd_refund", 20.0)))
+		var delay := float(cfg.get("cmd_stagger_time", 1.6))
+		h["t"] += delay
+		h["skill_t"] += delay
+		events.append({"k": "stagger", "uid": uid, "cancel": cancelled, "name": h["cs"].get("name", "") if not h["cs"].is_empty() else ""})
+		return true
+	return false
+
+# 수하 보호막: 최대 체력 비율만큼 피해를 흡수 (잠시 동안)
+func do_guard(uid: int) -> bool:
+	var cost := float(cfg.get("cmd_guard_cost", 30.0))
+	if cmd < cost or phase != "fight" or done:
+		return false
+	for m in alive_mons(cur):
+		if m["uid"] != uid:
+			continue
+		cmd -= cost
+		stat["guard"] += 1
+		m["shield"] = m["maxhp"] * float(cfg.get("cmd_guard_pct", 0.4))
+		m["shield_t"] = float(cfg.get("cmd_guard_time", 6.0))
+		events.append({"k": "guard", "uid": uid})
+		return true
+	return false

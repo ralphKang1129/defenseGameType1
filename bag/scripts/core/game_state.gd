@@ -30,7 +30,7 @@ func _init(use_save_: bool = true) -> void:
 func _default_meta() -> void:
 	meta = {"ver": SAVE_VERSION, "best": 0, "clears": 0, "runs": 0, "owned": [], "seen": [], "ghosts": [],
 		"tutorial": false, "overlord": "overlord_pip", "recipes": [],
-		"cycle": 1, "sel_cycle": 1, "regret": 0, "castle": {}, "relics": [], "relic_eq": "", "ending": false}
+		"sound": true, "coach": [], "cycle": 1, "sel_cycle": 1, "regret": 0, "castle": {}, "relics": [], "relic_eq": "", "ending": false}
 
 func save() -> void:
 	if use_save:
@@ -618,6 +618,8 @@ func finish_battle(sim: Sim) -> Dictionary:
 			if m["inst"].get("lord", false) and not m["alive"]:
 				lord_fell = true
 	res["lord_fell"] = lord_fell
+	res["why"] = Rules.defeat_hints(sim, d)
+	res["stat"] = sim.stat.duplicate()
 	run["core"] -= sim.core_damage + (cfg["lord_death_core"] if lord_fell else 0.0)
 	if run["core"] <= 0:
 		run["core"] = 0

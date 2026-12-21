@@ -168,6 +168,17 @@ func on_event(e: Dictionary) -> void:
 		"mon_revive":
 			_add({"k": "sparkle", "a": mon_pos(e["uid"]), "col": Color("fff3a0"), "dur": 1.0})
 			_add({"k": "ring", "a": mon_pos(e["uid"]), "col": Color("fff3a0"), "dur": 0.7, "r": 80.0})
+		"stagger":
+			var hp5 := hero_pos(e["uid"])
+			_add({"k": "ring", "a": hp5, "col": GOLD if e["cancel"] else Color.WHITE, "dur": 0.5, "r": 90.0, "w": 7.0})
+			_add({"k": "stars", "a": hp5 + Vector2(0, -50), "col": GOLD, "dur": 1.2})
+			if e["cancel"]:
+				_say("기술을 끊었다!", GOLD, 1.0, 44)
+				_flash(Color(1, 0.9, 0.4, 0.2))
+		"guard":
+			_add({"k": "ring", "a": mon_pos(e["uid"]), "col": Color("8fd8ff"), "dur": 0.6, "r": 80.0, "w": 6.0})
+		"guard_hit":
+			_add({"k": "burst", "a": mon_pos(e["uid"]), "col": Color("8fd8ff"), "dur": 0.25, "r": 50.0})
 		"hero_warn":
 			_say(e["name"] + " 준비!", Color("ffa24a"), 1.0, 40)
 		"hero_cs":
@@ -382,6 +393,10 @@ func _draw_mon_unit(m: Dictionary, off: Vector2) -> void:
 	var lp := Vector2(0, -sin(lg / 0.28 * PI) * 34.0) if lg > 0.0 else Vector2.ZERO
 	var sz := MON_SIZE * (1.12 if inst.get("lord", false) else 1.0)
 	v._draw_monster(m["id"], p + lp + jit, sz, fl, inst["ghost"])
+	if m.get("shield", 0.0) > 0.0:
+		var sa := 0.35 + 0.15 * sin(t * 8.0)
+		v.draw_circle(p + Vector2(0, 6), 62.0, Color(0.55, 0.85, 1.0, sa * 0.5))
+		v.draw_arc(p + Vector2(0, 6), 62.0, 0, TAU, 28, Color(0.7, 0.92, 1.0, 0.9), 4.0)
 	if inst.get("star", 1) > 1:
 		v._text_c("★".repeat(int(inst["star"])), p + Vector2(0, -62), 16, GOLD)
 	v._bar(Rect2(p.x - 44, p.y + 64, 88, 10), m["hp"] / m["maxhp"], GREEN)
@@ -435,6 +450,13 @@ func _draw_hero_unit(h: Dictionary) -> void:
 
 # 스킬 시전 준비: 고리가 차오르고 대상을 표시한다 (막을 수 있다!)
 func _draw_casts() -> void:
+	var any_cast := false
+	for h0 in sim.heroes:
+		if h0["alive"] and h0["cast"] > 0.0 and not h0["cs"].is_empty():
+			any_cast = true
+	if any_cast:
+		var pl := 0.5 + 0.5 * sin(t * 14.0)
+		v._text_c("용사가 기술을 준비 중! 눌러서 끊어요", Vector2(360, 912), 22, Color(1, 0.8 + 0.2 * pl, 0.4))
 	for h in sim.heroes:
 		if not h["alive"] or h["cs"].is_empty() or h["cast"] <= 0.0:
 			continue

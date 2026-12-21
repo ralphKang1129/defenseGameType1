@@ -550,6 +550,69 @@ func new_feature_tests() -> void:
 	sm._hit_hero(mu, hh, 1.0)
 	var dmg_down: float = hp0 - hh["hp"]
 	check(dmg_up > dmg_down * 1.5, "상성 유리한 수하가 훨씬 아프게 때린다")
+	# 전투 개입: 견제 / 보호막 / 마왕 스킬 수동 시전
+	fresh()
+	var s2: Sim = Sim.new()
+	s2.setup(g.d, g.run, 10, 1.0)
+	s2.manual = true
+	s2.phase = "fight"
+	var c0: float = s2.cmd
+	check(c0 > 0.0 and c0 <= s2.cmd_max, "전투 시작 기세가 있다")
+	var tg2: Dictionary = s2.heroes[0]
+	tg2["cs"] = {"kind": "aoe", "name": "테스트", "period": 8.0, "windup": 1.5, "mult": 1.0}
+	tg2["cast"] = 1.2
+	s2.cmd = 100.0
+	check(s2.do_stagger(tg2["uid"]) and tg2["cast"] == 0.0, "견제: 시전 중인 용사의 기술을 끊는다")
+	check(is_equal_approx(s2.cmd, 100.0 - cfg["cmd_stagger_cost"] + cfg["cmd_refund"]), "견제로 기술을 끊으면 기세 일부가 돌아온다")
+	s2.cmd = 100.0
+	var oh: Dictionary = s2.heroes[s2.heroes.size() - 1]
+	var ot: float = oh["t"]
+	check(s2.do_stagger(oh["uid"]) and oh["t"] > ot, "견제: 시전 중이 아니어도 행동을 늦춘다")
+	s2.cmd = 5.0
+	check(not s2.do_stagger(oh["uid"]) and not s2.do_guard(s2.rooms[0]["mons"][0]["uid"]), "기세가 부족하면 개입할 수 없다")
+	s2.cmd = 100.0
+	var gm: Dictionary = s2.alive_mons(0)[0]
+	check(s2.do_guard(gm["uid"]) and gm["shield"] > 0.0, "보호막: 수하에게 보호막이 생긴다")
+	var hp_g: float = gm["hp"]
+	var sh0: float = gm["shield"]
+	gm["shield"] = 5.0
+	s2._hit_mon(s2.heroes[0], gm, 1.0)
+	check(gm["shield"] == 0.0 and gm["hp"] < hp_g and hp_g - gm["hp"] < s2.heroes[0]["atk"], "보호막이 피해를 먼저 흡수한다")
+	gm["shield"] = 99999.0
+	hp_g = gm["hp"]
+	s2._hit_mon(s2.heroes[0], gm, 1.0)
+	check(gm["hp"] == hp_g, "보호막이 충분하면 체력은 그대로")
+	var lu2: Dictionary = s2.lord_unit()
+	check(not lu2.is_empty() or s2.cur != 0, "마왕이 있는 방이면 스킬을 쓸 수 있다")
+	if not lu2.is_empty():
+		check(s2.lord_ready() and s2.do_lord() and not s2.lord_ready() and s2.lord_cd_left() > 0.0, "마왕 스킬: 시전 후 재사용 대기")
+		s2.step(cfg["lord_cd"] + 0.1)
+		check(s2.lord_ready() or s2.done, "마왕 스킬: 대기가 끝나면 다시 쓸 수 있다")
+	# 자동 모드(봇/건너뛰기)는 예전처럼 방에 들어갈 때 한 번 자동 시전
+	fresh()
+	var s3: Sim = Sim.new()
+	s3.setup(g.d, g.run, 1, 1.0)
+	s3.manual = false
+	var auto_cast := false
+	for i in 20:
+		s3.step(0.05)
+		for e in s3.events:
+			if e["k"] == "lord_skill":
+				auto_cast = true
+		s3.events.clear()
+	check(auto_cast or s3.lord_unit().is_empty(), "자동 모드: 마왕 스킬이 알아서 나간다")
+	# 패배 분석 문구
+	var hints: Array = Rules.defeat_hints(s2, d)
+	check(hints.size() >= 1 and hints.size() <= 3 and hints[0] is String, "패배 분석: 1~3줄 문구가 나온다")
+	# 효과음 합성
+	var Sx: GDScript = load("res://scripts/sfx.gd")
+	var sfx_t = Sx.new()
+	var sfx_ok := true
+	for nm in Sx.RECIPES:
+		var w: AudioStreamWAV = sfx_t._build(nm)
+		if w.data.size() < 1000:
+			sfx_ok = false
+	check(sfx_ok, "효과음 %d종이 모두 합성된다" % Sx.RECIPES.size())
 	# 차수에 따라 정예 용사가 추가된다
 	check(Rules.wave_heroes(4, 1, d).size() == d["waves"][3].size(), "1차: 기본 편성 그대로")
 	var w7: Array = Rules.wave_heroes(7, 2, d)

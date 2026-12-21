@@ -267,3 +267,49 @@ static func cycle_reward(won: bool, cycle: int, wave: int, d: Dictionary) -> int
 	if won:
 		return int(r["clear_base"] + r["clear_cycle"] * (cycle - 1))
 	return int(round(r["defeat_per_wave"] * wave * (1.0 + r["defeat_cycle_gain"] * (cycle - 1))))
+
+
+# 패배 분석: 한 줄씩 "왜 졌는지" 알려준다
+static func defeat_hints(sim, d: Dictionary) -> Array:
+	var out: Array = []
+	var cfg: Dictionary = d["cfg"]
+	var top: Dictionary = {}
+	for h in sim.heroes:
+		if top.is_empty() or h["dealt"] > top["dealt"]:
+			top = h
+	if not top.is_empty() and top["dealt"] > 0.0:
+		var hd: Dictionary = d["heroes"][top["id"]]
+		out.append("가장 아팠던 용사: %s (피해 %d, 처치 %d)" % [hd["name"], int(top["dealt"]), int(top["kills"])])
+	# 수하가 적은 방
+	var weak_room := -1
+	var weak_n := 99
+	var most := 0
+	for r in sim.rooms.size():
+		var n: int = sim.rooms[r]["mons"].size()
+		most = maxi(most, n)
+		if n < weak_n:
+			weak_n = n
+			weak_room = r
+	if weak_room >= 0 and weak_n < most and weak_n <= 2:
+		out.append("%d방에는 수하가 %d마리뿐이라 쉽게 뚫렸어요" % [weak_room + 1, weak_n])
+	# 상성: 용사 속성이 우리 수하에게 유리했는지
+	var bad := 0
+	var total := 0
+	for h in sim.heroes:
+		for room in sim.rooms:
+			for m in room["mons"]:
+				total += 1
+				if matchup(h["el"], m["el"], cfg) > 1.0:
+					bad += 1
+	if total > 0 and float(bad) / float(total) >= 0.3:
+		out.append("용사 속성이 우리 수하에게 유리한 편이었어요 (상성 확인!)")
+	var st: Dictionary = sim.stat
+	if st["cs"] >= 1 and st["cancel"] == 0:
+		out.append("용사 기술이 %d번 터졌어요. 준비 중인 용사를 눌러 끊을 수 있어요" % st["cs"])
+	if sim.manual and st["lord"] == 0:
+		out.append("마왕 스킬을 한 번도 쓰지 않았어요")
+	if out.size() > 3:
+		out.resize(3)
+	if out.is_empty():
+		out.append("용사 파티가 너무 강했어요. 수하를 더 키워 보세요")
+	return out

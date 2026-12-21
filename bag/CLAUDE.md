@@ -28,6 +28,9 @@
 - GDScript 주의: Dictionary 값에는 `:=` 추론이 안 되므로 명시 타입을 쓴다. 불규칙 다각형은 triangulation 오류가 나므로 볼록하게 그린다.
 - 성장 시스템(등급/★업/조합/장비 3슬롯/칸 강화/속성 공명)은 `docs/progression.md` 참고. 몬스터 `gear` 는 `{weapon, armor, acc}` 딕셔너리, 강화 장비 id 는 `gear_sword+2` 형태.
 - 전투 화면: `scripts/battle_stage.gd` 가 sim 이벤트를 받아 전투 전용 화면(몬스터 아래/용사 위, 공격·스킬·함정 연출, 스킬 준비 고리와 대상 표시)을 그린다. 새 스킬 연출은 `on_event`/`_cs_fx` 에 추가. 데모: `--demo=battle|battle5|cast`.
+- 전투 개입(지휘): `sim.manual=true` 일 때 기세(`cmd`)로 용사 견제(`do_stagger`)/수하 보호막(`do_guard`)/마왕 스킬 수동(`do_lord`). 수치는 `config.json` 의 `cmd_*`, `lord_cd`. 봇/건너뛰기는 `manual=false` 라 예전처럼 자동. 패배 분석은 `Rules.defeat_hints`.
+- 효과음: `scripts/sfx.gd` 가 코드로 합성 (파일 없음). 새 소리는 `RECIPES` 에 추가하고 `view.gd` `_event_sound` 에 연결. 켜기/끄기는 `meta.sound`.
+- 첫 플레이 안내: `view.gd` 의 `COACH`/`_coach_check` (한 번만 뜨는 팁, `meta.coach` 에 기록).
 - `draw_set_transform` 은 쓰지 말 것 (화면 흔들림 등 다른 변환을 지운다. 그림자는 다각형으로 그림).
 - 이어하기: 진행 중인 판은 `user://run.sav`(var_to_str, 형 보존)에 손 뗄 때마다 저장, 판이 끝나면 삭제. `save_store.gd` 의 `save_run/load_run`, `game_state.gd` 의 `save_run/resume_run`.
 - 회귀(차수/저주/마왕의 성/유물)는 `data/cycle.json` 과 `docs/progression.md` 마지막 절 참고. 전투 보정은 `run.mods`.

@@ -173,6 +173,7 @@ func _init() -> void:
 	check(n_after == n_before - 1 and g.run["mana"] == mana + 1, "끌어서 놓아주면 마석 +1")
 	# 전투 → 약탈 반복
 	var loops := 0
+	var did_cmd := false
 	var looted := 0
 	while loops < 14:
 		loops += 1
@@ -182,6 +183,24 @@ func _init() -> void:
 		if view.ph == view.Ph.PREP:
 			if not tap_btn("battle"):
 				break
+			if not did_cmd:
+				did_cmd = true
+				await frames(30)
+				var sm = view.sim
+				check(view.ph == view.Ph.BATTLE and sm.manual, "전투 화면에서 직접 지휘 모드")
+				var c_before: float = sm.cmd
+				sm.cmd = 100.0
+				var hu: Dictionary = sm.alive_heroes()[0]
+				tap(view._stage.hero_pos(hu["uid"]) + Vector2(0, 10))
+				check(sm.stat["stagger"] == 1 and sm.cmd < 100.0, "용사를 누르면 견제 (기세 소모)")
+				var mu2: Dictionary = sm.alive_mons(sm.cur)[0]
+				tap(view._stage.mon_pos(mu2["uid"]) + Vector2(0, 10))
+				check(sm.stat["guard"] == 1 and mu2["shield"] > 0.0, "수하를 누르면 보호막")
+				var lb := find_btn("lord")
+				if not lb.is_empty():
+					tap(lb["rect"].get_center())
+					check(sm.stat["lord"] == 1, "마왕 스킬 버튼으로 시전")
+				check(tap_btn("skip") and not sm.manual, "건너뛰기는 자동 진행으로 전환")
 			view.speed = 16
 			var guard := 0
 			while view.ph == view.Ph.BATTLE and guard < 4000:

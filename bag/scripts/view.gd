@@ -8,6 +8,8 @@ const GameState := preload("res://scripts/core/game_state.gd")
 const Sim := preload("res://scripts/core/sim.gd")
 const MonsterArt := preload("res://scripts/monster_art.gd")
 const BattleStage := preload("res://scripts/battle_stage.gd")
+const Sfx := preload("res://scripts/sfx.gd")
+var sfx := Sfx.new()
 var _stage := BattleStage.new()
 var _art := MonsterArt.new()
 
@@ -50,6 +52,9 @@ var starter_opts: Array = []
 var starter_sel := -1
 var ov_pick := 0
 var show_help := false
+var help_short := false
+var coach_txt := ""
+var coach_t := 0.0
 var dex_sel := ""
 var dex_tab := 0
 var castle_tab := 0
@@ -71,6 +76,8 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	nosave = "--nosave" in args
 	game = GameState.new(not nosave)
+	sfx.attach(self)
+	sfx.enabled = bool(game.meta.get("sound", true))
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 	var demo := false
@@ -78,6 +85,7 @@ func _ready() -> void:
 		if a.begins_with("--demo="):
 			demo = true
 			_demo(a.substr(7))
+			nosave_demo = a.substr(7) != "coach"
 	# 앱을 처음 켰을 때만 로딩 화면 (테스트/데모에서는 건너뜀)
 	if not nosave and not demo:
 		ph = Ph.BOOT
@@ -198,6 +206,7 @@ func _demo(kind: String) -> void:
 	elif kind == "over":
 		r["reward"] = {"regret": 27, "cycle": 3, "cycle_up": false, "ending": false}
 		r["over"] = true
+		r["result"] = {"why": ["가장 아팠던 용사: 기사 (피해 412, 처치 3)", "2방에는 수하가 1마리뿐이라 쉽게 뚫렸어요", "용사 기술이 2번 터졌어요. 준비 중인 용사를 눌러 끊을 수 있어요"]}
 		ph = Ph.OVER
 	elif kind == "clear" or kind == "ending":
 		r["cleared"] = true
@@ -390,8 +399,44 @@ func _draw_hero(id: String, c: Vector2, sz: float, fl: float = 0.0) -> void:
 		"boss_hero_sage":
 			_poly(PackedVector2Array([c + Vector2(-k * 0.6, -k * 0.8), c + Vector2(0, -k * 1.7), c + Vector2(k * 0.6, -k * 0.8)]), Color("5a3aa0"))
 			draw_arc(c + Vector2(0, -k * 1.05), k * 0.45, 0, TAU, 24, Color("c8a8ff"), 4.0)
-	# 직업 표식 (몸 위 글자)
-	_text_c(hd["glyph"], c + Vector2(0, k * 0.3), int(k * 0.7), Color(0, 0, 0, 0.55))
+	# 직업 무기 + 가슴의 속성 보석 (글자 대신)
+	_hero_weapon(id, c, k)
+	var ecol := _ec(hd["element"])
+	_poly(PackedVector2Array([c + Vector2(0, k * 0.05), c + Vector2(k * 0.18, k * 0.3), c + Vector2(0, k * 0.55), c + Vector2(-k * 0.18, k * 0.3)]), ecol.lightened(0.15))
+	draw_line(c + Vector2(-k * 0.18, k * 0.3), c + Vector2(k * 0.18, k * 0.3), Color(1, 1, 1, 0.5), 2.0)
+
+func _hero_weapon(id: String, c: Vector2, k: float) -> void:
+	var hand := c + Vector2(k * 0.82, k * 0.3)
+	var steel := Color("dfe6f2")
+	match id:
+		"hero_mage", "hero_archmage", "boss_hero_sage", "hero_priest", "hero_cleric", "boss_hero_saint":
+			var top := hand + Vector2(k * 0.1, -k * 1.15)
+			draw_line(hand + Vector2(-k * 0.05, k * 0.35), top, Color("7a4a22"), maxf(3.0, k * 0.1))
+			var orb := Color("ffd84a") if id in ["hero_cleric", "hero_priest", "boss_hero_saint"] else Color("7ad0ff")
+			draw_circle(top, k * 0.2, orb)
+			draw_circle(top + Vector2(-k * 0.05, -k * 0.05), k * 0.07, Color(1, 1, 1, 0.8))
+		"hero_archer", "hero_ranger":
+			var bx := hand + Vector2(k * 0.15, -k * 0.2)
+			draw_arc(bx, k * 0.7, -PI * 0.42, PI * 0.42, 14, Color("8a5a2b"), maxf(3.0, k * 0.1))
+			draw_line(bx + Vector2(cos(-PI * 0.42), sin(-PI * 0.42)) * k * 0.7, bx + Vector2(cos(PI * 0.42), sin(PI * 0.42)) * k * 0.7, Color(1, 1, 1, 0.7), 1.5)
+		"hero_rogue", "hero_assassin":
+			_poly(PackedVector2Array([hand + Vector2(-k * 0.08, 0), hand + Vector2(k * 0.08, 0), hand + Vector2(0, -k * 0.7)]), steel)
+			draw_line(hand + Vector2(-k * 0.16, 0), hand + Vector2(k * 0.16, 0), Color("5a3a1a"), 4.0)
+			_poly(PackedVector2Array([c + Vector2(-k * 0.82, k * 0.3), c + Vector2(-k * 0.7, k * 0.3), c + Vector2(-k * 0.76, -k * 0.35)]), steel)
+		"hero_berserker":
+			draw_line(hand + Vector2(0, k * 0.35), hand + Vector2(k * 0.05, -k * 0.95), Color("6a4220"), maxf(3.0, k * 0.1))
+			_poly(PackedVector2Array([hand + Vector2(k * 0.05, -k * 0.95), hand + Vector2(k * 0.55, -k * 0.85), hand + Vector2(k * 0.45, -k * 0.4), hand + Vector2(k * 0.05, -k * 0.5)]), steel)
+		_:
+			# 검 (전사/기사/성기사/용살자/왕)
+			var gold: bool = id == "boss_hero_king"
+			var bl: float = 1.0 if id != "boss_hero_slayer" else 1.25
+			_poly(PackedVector2Array([hand + Vector2(-k * 0.1, 0), hand + Vector2(k * 0.1, 0), hand + Vector2(k * 0.07, -k * 0.95 * bl), hand + Vector2(0, -k * 1.1 * bl), hand + Vector2(-k * 0.07, -k * 0.95 * bl)]), Color("ffd84a") if gold else steel)
+			draw_line(hand + Vector2(-k * 0.25, 0), hand + Vector2(k * 0.25, 0), Color("c8902a"), maxf(3.0, k * 0.1))
+			draw_line(hand, hand + Vector2(0, k * 0.3), Color("5a3a1a"), maxf(3.0, k * 0.1))
+			if id in ["hero_warrior", "hero_knight", "hero_paladin"]:
+				var sh := c + Vector2(-k * 0.85, k * 0.25)
+				_poly(PackedVector2Array([sh + Vector2(-k * 0.3, -k * 0.35), sh + Vector2(k * 0.3, -k * 0.35), sh + Vector2(k * 0.3, k * 0.1), sh + Vector2(0, k * 0.5), sh + Vector2(-k * 0.3, k * 0.1)]), Color("8aa0c0") if id != "hero_paladin" else Color("f0f4ff"))
+				draw_line(sh + Vector2(0, -k * 0.35), sh + Vector2(0, k * 0.45), Color(0, 0, 0, 0.35), 2.0)
 
 func _draw_overlord(id: String, c: Vector2, sz: float) -> void:
 	var od: Dictionary = game.d["overlords"][id]
@@ -493,6 +538,42 @@ func hero_target(idx: int, r: int, boss: bool) -> Vector2:
 func _can_merge(loc: Dictionary) -> bool:
 	return game.can_star_merge(loc) or not game.recipe_options(loc).is_empty()
 
+var nosave_demo := false
+
+const COACH := {
+	"battle": "전투 중에도 도울 수 있어요!\n용사를 누르면 견제(준비 중인 기술 끊기), 수하를 누르면 보호막. 아래 기세 막대가 차면 마왕 스킬 버튼도 써 보세요.",
+	"merge": "같은 수하 3마리를 모으면 ★업! 서로 다른 두 수하는 조합해서 더 높은 등급이 돼요. 수하를 눌러 확인해 보세요.",
+	"match": "속성 상성이 있어요. 용암→늪→어둠→얼음→용암 순서로 이겨요. 아래 '다음 용사'의 속성 점을 보고 이기는 속성 수하를 두세요.",
+	"loot": "전리품을 하나 골라요. 장비는 수하에게, 함정은 방의 빈 칸에 끌어다 놓으면 돼요.",
+	"boss": "보스 웨이브예요! 마왕과 강한 수하를 앞쪽 방에 모아 두세요. 마왕이 쓰러지면 곳간이 흔들려요.",
+}
+
+func _coach_id() -> String:
+	if show_help or show_curses or coach_t > 0.0 or toast_t > 0.0:
+		return ""
+	if ph == Ph.BATTLE and sim != null and _stage.intro_done():
+		return "battle"
+	if ph == Ph.LOOT:
+		return "loot"
+	if ph == Ph.PREP:
+		var w: int = int(game.run["wave"])
+		if Rules.is_boss_wave(w, game.d, int(game.run.get("cycle", 1))):
+			return "boss"
+		if w >= 3:
+			return "match"
+		if w >= 2:
+			return "merge"
+	return ""
+
+func _coach_check() -> void:
+	var id := _coach_id()
+	if id == "" or game.meta["coach"].has(id):
+		return
+	game.meta["coach"].append(id)
+	game.save()
+	coach_txt = COACH[id].replace("\\n", "\n")
+	coach_t = 9.0
+
 func _say(s: String) -> void:
 	toast = s
 	toast_t = 2.2
@@ -510,10 +591,12 @@ func _start_battle() -> void:
 	flash.clear()
 	bags.clear()
 	hero_disp.clear()
+	sim.manual = true
 	_stage.start(self, sim)
 	for i in sim.heroes.size():
 		hero_disp[sim.heroes[i]["uid"]] = Vector2(360 + (i - sim.heroes.size() * 0.5) * 50, entrance_rect().get_center().y)
 	ph = Ph.BATTLE
+	sfx.play("horn")
 	sel = {}
 	speed = 1
 	end_t = -1.0
@@ -532,9 +615,29 @@ func _hero_pos(uid: int) -> Vector2:
 		return _stage.hero_pos(uid)
 	return hero_disp.get(uid, Vector2(560, 400))
 
+func _event_sound(e: Dictionary) -> void:
+	if speed >= 8:
+		return
+	match e["k"]:
+		"mon_hit": sfx.play("hit_big" if float(e.get("mu", 1.0)) > 1.0 else "hit", 0.06)
+		"hero_hit": sfx.play("hurt", 0.06)
+		"guard_hit": sfx.play("guard_hit", 0.06)
+		"hero_die": sfx.play("die", 0.1)
+		"mon_die": sfx.play("mdie", 0.1)
+		"hero_warn": sfx.play("warn", 0.3)
+		"hero_cs": sfx.play("boom", 0.2)
+		"stagger": sfx.play("cancel" if e["cancel"] else "stagger", 0.1)
+		"guard": sfx.play("guard", 0.1)
+		"lord_skill": sfx.play("roar", 0.3)
+		"trap": sfx.play("trap", 0.2)
+		"core_hit": sfx.play("alarm", 0.3)
+		"heal": sfx.play("heal", 0.3)
+		"revive_hero", "mon_revive": sfx.play("heal", 0.3)
+
 func _consume_events() -> void:
 	for e in sim.events:
 		_stage.on_event(e)
+		_event_sound(e)
 		match e["k"]:
 			"mon_hit":
 				var p := _mon_pos(e["uid"])
@@ -548,6 +651,13 @@ func _consume_events() -> void:
 				floats.append({"pos": hp + Vector2(randf_range(-10, 10), -40), "txt": "-" + str(e["v"]) + ("!" if float(e.get("mu", 1.0)) > 1.0 else ""), "col": C_RED if float(e.get("mu", 1.0)) >= 1.0 else Color("b88a90"), "t": 0.7})
 				if e["src"] >= 0:
 					lines.append({"a": _mon_pos(e["src"]), "b": hp, "col": Color(1, 0.55, 0.45, 0.8), "t": 0.1})
+			"stagger":
+				var sp := _hero_pos(e["uid"])
+				floats.append({"pos": sp + Vector2(0, -80), "txt": "끊었다!" if e["cancel"] else "견제!", "col": C_GOLD if e["cancel"] else C_TEXT, "t": 0.9})
+			"guard":
+				floats.append({"pos": _mon_pos(e["uid"]) + Vector2(0, -80), "txt": "보호막", "col": Color("8fd8ff"), "t": 0.8})
+			"guard_hit":
+				floats.append({"pos": _mon_pos(e["uid"]) + Vector2(randf_range(-14, 14), -46), "txt": "막음 " + str(e["v"]), "col": Color("8fd8ff"), "t": 0.6})
 			"hero_die":
 				var dp := _hero_pos(e["uid"])
 				for i in 6:
@@ -586,6 +696,11 @@ func _tick(dt: float) -> void:
 		return
 	_stage.update(dt * minf(float(speed), 3.0))
 	var left := dt * speed
+	if sim.manual and speed <= 2:
+		for hh in sim.heroes:
+			if hh["alive"] and hh["cast"] > 0.0:
+				left *= 0.6
+				break
 	while left > 0 and not sim.done:
 		var s := minf(0.05, left)
 		sim.step(s)
@@ -607,6 +722,7 @@ func _tick(dt: float) -> void:
 	if sim.done and end_t < 0:
 		end_t = 1.3
 		var res: Dictionary = game.finish_battle(sim)
+		sfx.play("lose" if res.get("over", false) or res["leaked"] else "win")
 		if res.get("over", false):
 			_say("던전이 무너졌다...")
 		elif res["leaked"]:
@@ -621,6 +737,9 @@ func _process(dt: float) -> void:
 		if boot_t >= 2.4:
 			ph = Ph.TITLE
 	toast_t = maxf(0.0, toast_t - dt)
+	coach_t = maxf(0.0, coach_t - dt)
+	if ph != Ph.BOOT and not nosave_demo:
+		_coach_check()
 	shake = maxf(0.0, shake - dt)
 	for k in flash.keys():
 		flash[k] -= dt
@@ -701,7 +820,40 @@ func _notification(what: int) -> void:
 			if ph == Ph.PREP or ph == Ph.LOOT:
 				game.save_run()
 
+var _press_pos := Vector2.ZERO
+
+# 전투 중 화면을 눌러 개입: 용사 = 견제(기술 끊기), 수하 = 보호막
+func _stage_tap(p: Vector2) -> void:
+	if sim == null or sim.done or not _stage.intro_done():
+		return
+	var best_d := 64.0
+	var best_hero := -1
+	var best_mon := -1
+	for h in sim.alive_heroes():
+		var dd: float = (_stage.hero_pos(h["uid"]) + Vector2(0, 10)).distance_to(p)
+		if dd < best_d:
+			best_d = dd
+			best_hero = h["uid"]
+			best_mon = -1
+	if sim.cur < sim.rooms.size():
+		for m in sim.alive_mons(sim.cur):
+			var dm: float = (_stage.mon_pos(m["uid"]) + Vector2(0, 10)).distance_to(p)
+			if dm < best_d:
+				best_d = dm
+				best_mon = m["uid"]
+				best_hero = -1
+	if best_hero >= 0:
+		if not sim.do_stagger(best_hero):
+			_say("기세가 부족해요" if sim.cmd < float(sim.cfg["cmd_stagger_cost"]) else "지금은 쓸 수 없어요")
+	elif best_mon >= 0:
+		if not sim.do_guard(best_mon):
+			_say("기세가 부족해요" if sim.cmd < float(sim.cfg["cmd_guard_cost"]) else "지금은 쓸 수 없어요")
+
 func _press(p: Vector2) -> void:
+	_press_pos = p
+	coach_t = 0.0
+	if ph != Ph.BATTLE:
+		sfx.play("click", 0.08)
 	if ph == Ph.BOOT:
 		if boot_t > 0.5:
 			ph = Ph.TITLE
@@ -816,6 +968,7 @@ func _on_button(id: String, arg: Variant) -> void:
 				_open_starter()
 				if not game.meta["tutorial"]:
 					show_help = true
+					help_short = true
 		"cyc-":
 			game.change_cycle(-1)
 		"cyc+":
@@ -854,6 +1007,7 @@ func _on_button(id: String, arg: Variant) -> void:
 			dex_scroll = 0.0
 		"help":
 			show_help = true
+			help_short = false
 		"help_ok":
 			show_help = false
 			if not game.meta["tutorial"]:
@@ -878,7 +1032,20 @@ func _on_button(id: String, arg: Variant) -> void:
 			speed = 1 if speed >= 4 else speed * 2
 		"skip":
 			speed = 16
+			if sim != null:
+				sim.manual = false
+		"lord":
+			if sim != null and not sim.do_lord():
+				_say("마왕 스킬을 쓸 수 없어요")
+		"stage":
+			_stage_tap(_press_pos)
+		"sound":
+			sfx.enabled = not sfx.enabled
+			game.meta["sound"] = sfx.enabled
+			game.save()
+			sfx.play("click")
 		"loot":
+			sfx.play("coin")
 			var msg: String = game.take_loot(int(arg))
 			_say(msg)
 			if game.run["loot"].is_empty():
@@ -948,6 +1115,12 @@ func _draw() -> void:
 		_draw_help()
 	if show_curses:
 		_draw_curses()
+	if coach_t > 0.0 and not show_help:
+		var ca := minf(1.0, coach_t * 2.0)
+		_panel(Rect2(40, 470, 640, 190), Color(0.1, 0.09, 0.16, 0.94 * ca), Color(C_GOLD.r, C_GOLD.g, C_GOLD.b, ca), 18, 3)
+		_text_c("TIP", Vector2(360, 504), 20, Color(C_GOLD.r, C_GOLD.g, C_GOLD.b, ca))
+		_para(coach_txt, Vector2(70, 536), 23, Color(1, 1, 1, ca), 580, 32)
+		_text_c("화면을 누르면 닫혀요", Vector2(360, 640), 15, Color(1, 1, 1, 0.4 * ca))
 	if toast_t > 0:
 		var a := minf(1.0, toast_t * 2.0)
 		_panel(Rect2(60, 600, 600, 60), Color(0, 0, 0, 0.82 * a), Color(0, 0, 0, 0), 14, 0)
@@ -966,7 +1139,11 @@ func _draw_help() -> void:
 		"같은 몬스터 3마리는 ★업, 서로 다른 둘은 조합해서 더 높은 등급이 돼요. 몬스터를 탭하면 버튼이 나와요.",
 		"속성 상성이 있어요. 용암→늪→어둠→얼음→용암 순서로 이겨요. 다음 용사의 속성을 보고 이기는 속성 수하를 배치하세요.",
 		"10웨이브를 막으면 다음 차수가 열려요. 용사가 더 강해지고 새 기술을 쓰며, 던전엔 저주가 걸려요. 판이 끝나면 곳간의 미련을 받아 마왕의 성에서 영구 강화하세요.",
-		"던전이 무너져도 가장 활약한 수하 2마리가 유령이 되어 다음 판에 돌아와요."]
+		"던전이 무너져도 가장 활약한 수하 2마리가 유령이 되어 다음 판에 돌아와요.",
+		"전투 중에도 도울 수 있어요! 기세가 쌓이면 용사를 눌러 견제(준비 중인 기술을 끊기), 수하를 눌러 보호막, 아래 버튼으로 마왕 스킬을 써요."]
+	if help_short:
+		tips = [tips[0], tips[1], tips[2], tips[9]]
+		_text_c("나머지는 하다 보면 그때그때 알려드려요", Vector2(360, 1020), 20, C_DIM)
 	var y := 262.0
 	for i in tips.size():
 		_text("%d." % (i + 1), Vector2(70, y), 24, C_GOLD)
@@ -1018,6 +1195,7 @@ func _draw_title() -> void:
 		_btn("start", Rect2(150, y, 420, 96), "던전 열기", unlocked_ov, C_BTN, 40)
 		y += 118.0
 	_btn("dex", Rect2(30, y, 200, 70), "도감", true, Color("4a4468"), 26)
+	_btn("sound", Rect2(600, 24, 100, 46), "소리 켬" if sfx.enabled else "소리 끔", true, Color("3a3550"), 20)
 	_btn("castle", Rect2(250, y, 220, 70), "마왕의 성", true, Color("8a5a2a"), 26)
 	_btn("help", Rect2(490, y, 200, 70), "이용법", true, Color("4a4468"), 26)
 	_text_c("%s %d   ·   유령 %d마리 대기 중" % [game.currency_name(), int(game.meta["regret"]), game.meta["ghosts"].size()], Vector2(360, y + 104), 22, Color("9fd8ff") if not game.meta["ghosts"].is_empty() else C_DIM)
@@ -1410,6 +1588,7 @@ func _draw_dungeon() -> void:
 		draw_rect(Rect2(-300, -400, W + 600, 150.0 + 400.0), C_BG)
 		draw_rect(Rect2(-300, 940, W + 600, H + 400), C_BG)
 		_draw_hud()
+		_area("stage", Rect2(0, 200, 720, 740))
 	else:
 		_draw_hud()
 		for r in game.run["rooms"].size():
@@ -1423,8 +1602,10 @@ func _draw_dungeon() -> void:
 	elif ph == Ph.BATTLE:
 		if sim != null:
 			_draw_party_panel()
-		_btn("speed", Rect2(380, 1190, 160, 76), "속도 x%d" % mini(speed, 4), true, Color("4a4468"), 26)
-		_btn("skip", Rect2(550, 1190, 150, 76), "건너뛰기", true, Color("4a4468"), 24)
+		if sim != null:
+			_draw_cmd_bar()
+		_btn("speed", Rect2(340, 1190, 160, 76), "속도 x%d" % mini(speed, 4), true, Color("4a4468"), 26)
+		_btn("skip", Rect2(510, 1190, 190, 76), "건너뛰기", true, Color("4a4468"), 24)
 	else:
 		_draw_bench_inv()
 	match ph:
@@ -1439,25 +1620,25 @@ func _draw_dungeon() -> void:
 			_draw_item_tile(game.run["inv"][drag["i"]], Rect2(drag["pos"] - Vector2(36, 76), Vector2(72, 72)))
 
 func _draw_party_panel() -> void:
-	_panel(INFO.grow_individual(0, 0, 0, -0), C_PANEL, Color(1, 1, 1, 0.1), 14, 2)
-	_text("용사 파티", Vector2(38, 976), 24, C_GOLD)
-	_text("경과 %.0f초" % sim.time, Vector2(0, 976), 20, C_DIM, 664, HORIZONTAL_ALIGNMENT_RIGHT)
-	var y := 996.0
+	_panel(Rect2(20, 944, 680, 198), C_PANEL, Color(1, 1, 1, 0.1), 14, 2)
+	_text("용사 파티", Vector2(38, 970), 20, C_GOLD)
+	_text("경과 %.0f초" % sim.time, Vector2(0, 970), 17, C_DIM, 664, HORIZONTAL_ALIGNMENT_RIGHT)
 	if sim.heroes.size() > 5:
 		_draw_party_compact()
 		return
+	var y := 980.0
 	for h in sim.heroes:
 		var hd: Dictionary = game.d["heroes"][h["id"]]
 		var alive: bool = h["alive"]
-		_draw_hero(h["id"], Vector2(60, y + 18), 30)
-		_text(hd["name"], Vector2(92, y + 25), 20, C_TEXT if alive else C_DIM)
-		_bar(Rect2(190, y + 8, 330, 16), h["hp"] / h["maxhp"] if alive else 0.0, C_RED)
-		_text("%d" % ceil(h["hp"]) if alive else "쓰러짐", Vector2(530, y + 25), 18, C_DIM)
+		_draw_hero(h["id"], Vector2(60, y + 14), 26)
+		_text(hd["name"], Vector2(92, y + 20), 18, C_TEXT if alive else C_DIM)
+		_bar(Rect2(190, y + 6, 330, 14), h["hp"] / h["maxhp"] if alive else 0.0, C_RED)
+		_text("%d" % ceil(h["hp"]) if alive else "쓰러짐", Vector2(530, y + 20), 16, C_DIM)
 		if alive and h["poison_t"] > 0:
-			_chip("중독", Rect2(590, y + 4, 56, 24), Color("5a8a3a"), 15)
+			_chip("중독", Rect2(590, y + 3, 56, 22), Color("5a8a3a"), 14)
 		elif alive and h["slow_t"] > 0:
-			_chip("둔화", Rect2(590, y + 4, 56, 24), Color("4a8ab8"), 15)
-		y += 36.0
+			_chip("둔화", Rect2(590, y + 3, 56, 22), Color("4a8ab8"), 14)
+		y += 30.0
 
 func _draw_party_compact() -> void:
 	for i in sim.heroes.size():
@@ -1465,14 +1646,42 @@ func _draw_party_compact() -> void:
 		var hd: Dictionary = game.d["heroes"][h["id"]]
 		var alive: bool = h["alive"]
 		var x0: float = 34.0 + float(i / 5) * 336.0
-		var y: float = 1000.0 + float(i % 5) * 34.0
-		_draw_hero(h["id"], Vector2(x0 + 14, y + 14), 26)
-		_text(hd["name"], Vector2(x0 + 36, y + 20), 17, C_TEXT if alive else C_DIM)
-		_bar(Rect2(x0 + 118, y + 6, 140, 14), h["hp"] / h["maxhp"] if alive else 0.0, C_RED)
+		var y: float = 980.0 + float(i % 5) * 30.0
+		_draw_hero(h["id"], Vector2(x0 + 14, y + 14), 24)
+		_text(hd["name"], Vector2(x0 + 36, y + 20), 16, C_TEXT if alive else C_DIM)
+		_bar(Rect2(x0 + 118, y + 6, 140, 13), h["hp"] / h["maxhp"] if alive else 0.0, C_RED)
 		var tag := "쓰러짐"
 		if alive:
 			tag = "중독" if h["poison_t"] > 0 else ("둔화" if h["slow_t"] > 0 else "%d" % ceil(h["hp"]))
-		_text(tag, Vector2(x0 + 266, y + 20), 15, C_DIM)
+		_text(tag, Vector2(x0 + 266, y + 20), 14, C_DIM)
+
+# 지휘: 기세 막대 + 마왕 스킬 버튼
+func _draw_cmd_bar() -> void:
+	var rc := Rect2(20, 1150, 680, 30)
+	_panel(rc, Color("1d1a2c"), Color(1, 1, 1, 0.15), 10, 2)
+	var frac := clampf(sim.cmd / sim.cmd_max, 0.0, 1.0)
+	if frac > 0.0:
+		_panel(Rect2(24, 1154, 672.0 * frac, 22), Color("e0a93a") if sim.cmd >= float(sim.cfg["cmd_stagger_cost"]) else Color("a37a2a"), Color(0, 0, 0, 0), 8, 0)
+	for cost_key in ["cmd_guard_cost", "cmd_stagger_cost"]:
+		var cx: float = 24.0 + 672.0 * float(sim.cfg[cost_key]) / sim.cmd_max
+		draw_line(Vector2(cx, 1152), Vector2(cx, 1178), Color(1, 1, 1, 0.45), 2.0)
+	_text("기세 %d" % int(sim.cmd), Vector2(34, 1172), 17, Color("fff3c8"))
+	_text("용사 터치=견제 %d · 수하 터치=보호막 %d" % [int(sim.cfg["cmd_stagger_cost"]), int(sim.cfg["cmd_guard_cost"])], Vector2(0, 1172), 15, C_DIM, 686, HORIZONTAL_ALIGNMENT_RIGHT)
+	var lu: Dictionary = sim.lord_unit()
+	var label := "마왕 스킬"
+	var en := false
+	if sim.manual and not lu.is_empty():
+		var nm: String = game.d["overlords"][lu["id"]]["skill_name"]
+		if sim.lord_ready():
+			label = nm
+			en = true
+		else:
+			label = "%s (%.0f)" % [nm, sim.lord_cd_left()] if sim.lord_cd_left() > 0.0 else nm
+	elif not sim.manual:
+		label = "자동 진행"
+	else:
+		label = "마왕은 다른 방에 있어요"
+	_btn("lord", Rect2(20, 1190, 310, 76), label, en, Color("b8862a"), 24)
 
 func _draw_boot() -> void:
 	var a := clampf(boot_t * 2.0, 0.0, 1.0)
@@ -1738,22 +1947,27 @@ func _draw_loot() -> void:
 func _draw_over() -> void:
 	_modal = true
 	draw_rect(Rect2(0, 0, W, H), Color(0, 0, 0, 0.78))
-	_panel(Rect2(40, 220, 640, 770), C_PANEL, C_RED, 22, 3)
-	_text_c("던전이 무너졌다...", Vector2(360, 290), 44, C_RED)
-	_text_c("%d웨이브에서 곳간을 빼앗겼어요" % game.run["wave"], Vector2(360, 346), 24)
-	_text_c("가장 활약한 수하가 유령이 되어 돌아와요", Vector2(360, 400), 22, Color("9fd8ff"))
+	_panel(Rect2(40, 150, 640, 900), C_PANEL, C_RED, 22, 3)
+	_text_c("던전이 무너졌다...", Vector2(360, 220), 44, C_RED)
+	_text_c("%d웨이브에서 곳간을 빼앗겼어요" % game.run["wave"], Vector2(360, 276), 24)
+	_text_c("가장 활약한 수하가 유령이 되어 돌아와요", Vector2(360, 326), 22, Color("9fd8ff"))
 	var tops: Array = game.top_monsters(2)
 	for i in tops.size():
 		var m: Dictionary = tops[i]
 		var cx := 220.0 + i * 280.0
-		_draw_monster(m["id"], Vector2(cx, 520), 120, 0.0, true)
-		_text_c(game.d["monsters"][m["id"]]["name"], Vector2(cx, 620), 24)
-		_text_c("누적 피해 %d" % int(m["dealt"]), Vector2(cx, 654), 18, C_DIM)
-	_text_c("최고 기록 %d웨이브" % game.meta["best"], Vector2(360, 722), 22, C_DIM)
+		_draw_monster(m["id"], Vector2(cx, 430), 110, 0.0, true)
+		_text_c(game.d["monsters"][m["id"]]["name"], Vector2(cx, 520), 24)
+		_text_c("누적 피해 %d" % int(m["dealt"]), Vector2(cx, 554), 18, C_DIM)
+	_text_c("최고 기록 %d웨이브" % game.meta["best"], Vector2(360, 610), 20, C_DIM)
+	var why: Array = game.run.get("result", {}).get("why", [])
+	if not why.is_empty():
+		_text_c("패인 분석", Vector2(360, 666), 24, C_GOLD)
+		for i in why.size():
+			_text_c(String(why[i]), Vector2(360, 710 + i * 38), 20)
 	var rw: Dictionary = game.run.get("reward", {})
-	_text_c("%s +%d" % [game.currency_name(), int(rw.get("regret", 0))], Vector2(360, 774), 32, Color("9fd8ff"))
-	_text_c("마왕의 성에서 곳간을 강화하고 다시 회귀해요", Vector2(360, 820), 20, C_DIM)
-	_btn("title", Rect2(150, 870, 420, 90), "다시 도전", true, C_BTN, 34)
+	_text_c("%s +%d" % [game.currency_name(), int(rw.get("regret", 0))], Vector2(360, 860), 32, Color("9fd8ff"))
+	_text_c("마왕의 성에서 곳간을 강화하고 다시 회귀해요", Vector2(360, 906), 20, C_DIM)
+	_btn("title", Rect2(150, 940, 420, 90), "다시 도전", true, C_BTN, 34)
 
 func _draw_clear() -> void:
 	_modal = true
