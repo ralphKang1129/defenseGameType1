@@ -74,6 +74,49 @@ func resume_run() -> bool:
 	run = r
 	return true
 
+# ---------- 저장 코드 (기기 이동) ----------
+# 진행 상황(meta)과 이어하기용 판(run)을 한 줄 문자열로 묶는다. 다른 기기에서 붙여 넣으면 이어서 할 수 있다.
+const CODE_HEAD := "BAG1:"
+
+func export_code() -> String:
+	var payload := {"meta": meta, "run": var_to_str(run) if run.has("rooms") and not run.get("over", false) and not run.get("cleared", false) else ""}
+	var raw := JSON.stringify(payload).to_utf8_buffer()
+	var packed := raw.compress(FileAccess.COMPRESSION_DEFLATE)
+	return CODE_HEAD + str(raw.size()) + ":" + Marshalls.raw_to_base64(packed)
+
+# 성공하면 true. 형식이 틀리면 아무것도 바꾸지 않는다.
+func import_code(code: String) -> bool:
+	code = code.strip_edges().replace("\n", "").replace(" ", "")
+	if not code.begins_with(CODE_HEAD):
+		return false
+	var parts := code.substr(CODE_HEAD.length()).split(":", false, 1)
+	if parts.size() != 2 or not parts[0].is_valid_int():
+		return false
+	var packed := Marshalls.base64_to_raw(parts[1])
+	if packed.is_empty():
+		return false
+	var raw := packed.decompress(int(parts[0]), FileAccess.COMPRESSION_DEFLATE)
+	if raw.is_empty():
+		return false
+	var data: Variant = JSON.parse_string(raw.get_string_from_utf8())
+	if not (data is Dictionary) or not (data.get("meta") is Dictionary) or int(data["meta"].get("ver", 0)) < 1:
+		return false
+	_default_meta()
+	for k in meta:
+		if data["meta"].has(k):
+			meta[k] = data["meta"][k]
+	save()
+	run = {}
+	if use_save:
+		Store.clear_run()
+	var rt: String = str(data.get("run", ""))
+	if rt != "":
+		var r: Variant = str_to_var(rt)
+		if r is Dictionary and r.has("rooms"):
+			run = r
+			save_run()
+	return true
+
 func clear_run_save() -> void:
 	if use_save:
 		Store.clear_run()

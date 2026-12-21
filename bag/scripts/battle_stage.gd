@@ -318,16 +318,22 @@ func _bg(el: String) -> void:
 	var ec: Color = _el_col(el)
 	var wall := ec.darkened(0.8)
 	var floor_c := ec.darkened(0.7)
-	v.draw_rect(Rect2(0, 150, 720, 290), wall)
-	v.draw_rect(Rect2(0, 440, 720, 500), floor_c)
-	# 벽돌
-	for r in 7:
-		var y := 156.0 + r * 40.0
-		v.draw_line(Vector2(0, y), Vector2(720, y), Color(0, 0, 0, 0.25), 2.0)
-		var off := 0.0 if r % 2 == 0 else 45.0
-		for c in 9:
-			var x := off + c * 90.0
-			v.draw_line(Vector2(x, y), Vector2(x, y + 40), Color(0, 0, 0, 0.18), 2.0)
+	var tw: Texture2D = v._img("rooms", "stage_wall_" + el)
+	var tf: Texture2D = v._img("rooms", "stage_floor_" + el)
+	if tw != null and tf != null:
+		v.draw_texture_rect(tw, Rect2(0, 150, 720, 290), false)
+		v.draw_texture_rect(tf, Rect2(0, 440, 720, 500), false)
+		v.draw_rect(Rect2(0, 150, 720, 790), Color(0, 0, 0, 0.3))
+	else:
+		v.draw_rect(Rect2(0, 150, 720, 290), wall)
+		v.draw_rect(Rect2(0, 440, 720, 500), floor_c)
+		for r in 7:
+			var y := 156.0 + r * 40.0
+			v.draw_line(Vector2(0, y), Vector2(720, y), Color(0, 0, 0, 0.25), 2.0)
+			var off := 0.0 if r % 2 == 0 else 45.0
+			for c in 9:
+				var x := off + c * 90.0
+				v.draw_line(Vector2(x, y), Vector2(x, y + 40), Color(0, 0, 0, 0.18), 2.0)
 	# 문
 	v.draw_rect(Rect2(310, 196, 100, 170), Color(0, 0, 0, 0.55))
 	v.draw_arc(Vector2(360, 196), 50, PI, TAU, 16, Color(0, 0, 0, 0.55), 6.0)

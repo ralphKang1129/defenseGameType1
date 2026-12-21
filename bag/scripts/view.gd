@@ -825,6 +825,29 @@ func _notification(what: int) -> void:
 
 var _press_pos := Vector2.ZERO
 
+func _export_code() -> void:
+	var code: String = game.export_code()
+	DisplayServer.clipboard_set(code)
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.prompt('아래 저장 코드를 전부 복사해서 다른 기기에서 붙여 넣으세요', %s)" % JSON.stringify(code))
+	_say("저장 코드를 복사했어요 (%d자)" % code.length())
+
+func _import_code() -> void:
+	var code := ""
+	if OS.has_feature("web"):
+		var res: Variant = JavaScriptBridge.eval("window.prompt('보내기로 받은 저장 코드를 붙여 넣으세요. 지금 진행 상황은 덮어써져요.')")
+		code = res if res is String else ""
+	else:
+		code = DisplayServer.clipboard_get()
+	if code.strip_edges() == "":
+		_say("가져올 코드가 없어요")
+		return
+	if game.import_code(code):
+		ov_pick = clampi(game.d["overlord_order"].find(game.meta["overlord"]), 0, game.d["overlord_order"].size() - 1)
+		_say("저장을 불러왔어요!")
+	else:
+		_say("올바른 저장 코드가 아니에요")
+
 # 전투 중 화면을 눌러 개입: 용사 = 견제(기술 끊기), 수하 = 보호막
 func _stage_tap(p: Vector2) -> void:
 	if sim == null or sim.done or not _stage.intro_done():
@@ -1042,6 +1065,10 @@ func _on_button(id: String, arg: Variant) -> void:
 				_say("마왕 스킬을 쓸 수 없어요")
 		"stage":
 			_stage_tap(_press_pos)
+		"code_out":
+			_export_code()
+		"code_in":
+			_import_code()
 		"sound":
 			sfx.enabled = not sfx.enabled
 			game.meta["sound"] = sfx.enabled
@@ -1199,6 +1226,8 @@ func _draw_title() -> void:
 		y += 118.0
 	_btn("dex", Rect2(30, y, 200, 70), "도감", true, Color("4a4468"), 26)
 	_btn("sound", Rect2(600, 24, 100, 46), "소리 켬" if sfx.enabled else "소리 끔", true, Color("3a3550"), 20)
+	_btn("code_out", Rect2(20, 24, 110, 46), "저장 내보내기", true, Color("3a3550"), 16)
+	_btn("code_in", Rect2(138, 24, 110, 46), "저장 가져오기", true, Color("3a3550"), 16)
 	_btn("castle", Rect2(250, y, 220, 70), "마왕의 성", true, Color("8a5a2a"), 26)
 	_btn("help", Rect2(490, y, 200, 70), "이용법", true, Color("4a4468"), 26)
 	_text_c("%s %d   ·   유령 %d마리 대기 중" % [game.currency_name(), int(game.meta["regret"]), game.meta["ghosts"].size()], Vector2(360, y + 104), 22, Color("9fd8ff") if not game.meta["ghosts"].is_empty() else C_DIM)
@@ -1506,7 +1535,7 @@ func _draw_room(r: int) -> void:
 	_panel(rc, ec.darkened(0.78), C_GOLD if cur_here else ec.darkened(0.35), 14, 4 if cur_here else 2)
 	var tex := _img("rooms", "room_" + room["el"])
 	if tex != null:
-		draw_texture_rect(tex, rc, false, Color(1, 1, 1, 0.5))
+		draw_texture_rect(tex, rc, false, Color(1, 1, 1, 0.8))
 	_chip(_ename(room["el"]), Rect2(28, rc.position.y + 10, 76, 28), ec.darkened(0.2), 18)
 	_text("%d방" % (r + 1), Vector2(30, rc.position.y + 70), 26)
 	if room["trap"] != "":

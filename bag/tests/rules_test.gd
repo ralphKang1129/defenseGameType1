@@ -604,6 +604,19 @@ func new_feature_tests() -> void:
 	# 패배 분석 문구
 	var hints: Array = Rules.defeat_hints(s2, d)
 	check(hints.size() >= 1 and hints.size() <= 3 and hints[0] is String, "패배 분석: 1~3줄 문구가 나온다")
+	# 저장 코드 내보내기/가져오기
+	fresh()
+	g.meta["best"] = 7
+	g.meta["regret"] = 123
+	g.meta["owned"] = ["mon_slime", "mon_bat"]
+	g.run["wave"] = 4
+	g.run["mana"] = 11
+	var code: String = g.export_code()
+	check(code.begins_with("BAG1:") and code.length() > 50, "저장 코드가 만들어진다")
+	var g2 = GameState.new(false)
+	check(g2.import_code(code) and g2.meta["best"] == 7 and g2.meta["regret"] == 123 and g2.meta["owned"].size() == 2, "저장 코드로 진행 상황 복원")
+	check(g2.run.get("wave", 0) == 4 and g2.run["mana"] == 11 and typeof(g2.run["wave"]) == TYPE_INT, "저장 코드로 진행 중인 판도 복원 (형 유지)")
+	check(not g2.import_code("엉뚱한 글자") and not g2.import_code("BAG1:12:@@@@") and g2.meta["best"] == 7, "잘못된 코드는 거부하고 기존 저장 유지")
 	# 효과음 합성
 	var Sx: GDScript = load("res://scripts/sfx.gd")
 	var sfx_t = Sx.new()
