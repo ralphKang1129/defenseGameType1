@@ -31,9 +31,23 @@ static func _ls_del(key: String) -> void:
 	if js != null:
 		js.removeItem(LS_PREFIX + key)
 
+static var _last := {}
+
+# 웹: localStorage 는 동기 저장이라 탭을 닫아도 남는다. 파일(IndexedDB)은 비동기 동기화라
+# 닫는 순간 유실되고 저장할 때마다 끊김도 생기므로, 웹에서는 localStorage 만 쓴다.
+static func _same(key: String, txt: String) -> bool:
+	if _last.get(key, "") == txt:
+		return true
+	_last[key] = txt
+	return false
+
 static func save(data: Dictionary) -> void:
 	var txt := JSON.stringify(data)
+	if _same("save", txt):
+		return
 	_ls_set("save", txt)
+	if _web():
+		return
 	var f := FileAccess.open(PATH, FileAccess.WRITE)
 	if f == null:
 		push_warning("저장 실패")
@@ -42,12 +56,11 @@ static func save(data: Dictionary) -> void:
 
 static func load_data() -> Dictionary:
 	var txt := ""
-	if FileAccess.file_exists(PATH):
+	txt = _ls_get("save")
+	if txt == "" and FileAccess.file_exists(PATH):
 		var f := FileAccess.open(PATH, FileAccess.READ)
 		if f != null:
 			txt = f.get_as_text()
-	if txt == "":
-		txt = _ls_get("save")
 	if txt == "":
 		return {}
 	var parsed: Variant = JSON.parse_string(txt)
@@ -59,7 +72,11 @@ static var run_path := "user://run.sav"
 
 static func save_run(run: Dictionary) -> void:
 	var txt := var_to_str(run)
+	if _same("run", txt):
+		return
 	_ls_set("run", txt)
+	if _web():
+		return
 	var f := FileAccess.open(run_path, FileAccess.WRITE)
 	if f == null:
 		push_warning("판 저장 실패")
@@ -67,19 +84,18 @@ static func save_run(run: Dictionary) -> void:
 	f.store_string(txt)
 
 static func load_run() -> Dictionary:
-	var txt := ""
-	if FileAccess.file_exists(run_path):
+	var txt := _ls_get("run")
+	if txt == "" and FileAccess.file_exists(run_path):
 		var f := FileAccess.open(run_path, FileAccess.READ)
 		if f != null:
 			txt = f.get_as_text()
-	if txt == "":
-		txt = _ls_get("run")
 	if txt == "":
 		return {}
 	var v: Variant = str_to_var(txt)
 	return v if v is Dictionary else {}
 
 static func clear_run() -> void:
+	_last.erase("run")
 	_ls_del("run")
 	if FileAccess.file_exists(run_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(run_path))

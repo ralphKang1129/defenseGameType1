@@ -119,6 +119,9 @@ func _el_col(el: String) -> Color:
 	return v._ec(el)
 
 func on_event(e: Dictionary) -> void:
+	# 빠른 배속/건너뛰기에서는 연출을 만들지 않는다 (수백 개가 쌓여 끊김)
+	if v.speed >= 8 or fx.size() > 80:
+		return
 	match e["k"]:
 		"enter":
 			if int(e["room"]) > 0:

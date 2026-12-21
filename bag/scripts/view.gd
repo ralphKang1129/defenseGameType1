@@ -591,6 +591,12 @@ func _tick(dt: float) -> void:
 		sim.step(s)
 		left -= s
 		_consume_events()
+	if floats.size() > 50:
+		floats = floats.slice(-50)
+	if lines.size() > 30:
+		lines = lines.slice(-30)
+	if bags.size() > 30:
+		bags = bags.slice(-30)
 	# 용사 이동 (방을 따라 올라간다)
 	var alive: Array = sim.alive_heroes()
 	var cur_r: int = mini(sim.cur, 3)
@@ -688,6 +694,12 @@ func _go_back() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_go_back()
+	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		# 탭을 숨기거나 앱을 내릴 때 저장
+		if game != null and not nosave:
+			game.save()
+			if ph == Ph.PREP or ph == Ph.LOOT:
+				game.save_run()
 
 func _press(p: Vector2) -> void:
 	if ph == Ph.BOOT:
