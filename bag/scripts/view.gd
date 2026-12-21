@@ -481,7 +481,10 @@ func _draw_item_tile(id: String, rc: Rect2) -> void:
 		col = Color("a8473f")
 	_panel(rc, col, border, 10, bw)
 	if tex != null:
-		draw_texture_rect(tex, rc.grow(-4), false)
+		var isz := minf(rc.size.x - 8.0, rc.size.y - 20.0)
+		draw_texture_rect(tex, Rect2(rc.position + Vector2((rc.size.x - isz) * 0.5, 3), Vector2(isz, isz)), false)
+		if rc.size.y >= 60.0:
+			_text_c(game.item_name(id), Vector2(rc.get_center().x, rc.end.y - 10), 12, Color(1, 1, 1, 0.9))
 	else:
 		_text_c(glyph, rc.get_center() + Vector2(0, -2), int(rc.size.y * 0.5))
 		_text_c(game.item_name(id), Vector2(rc.get_center().x, rc.end.y - 10), 12, Color(1, 1, 1, 0.85))
