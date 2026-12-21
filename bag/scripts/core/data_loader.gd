@@ -45,6 +45,7 @@ static func load_all() -> Dictionary:
 		"gear_set": gear_set,
 		"recipes": load_json("res://data/recipes.json"),
 		"cycle": load_json("res://data/cycle.json"),
+		"achievements": load_json("res://data/achievements.json"),
 		"waves": load_json("res://data/waves.json"),
 		"symbiosis": load_json("res://data/symbiosis.json"),
 	}

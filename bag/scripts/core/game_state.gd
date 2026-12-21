@@ -30,7 +30,38 @@ func _init(use_save_: bool = true) -> void:
 func _default_meta() -> void:
 	meta = {"ver": SAVE_VERSION, "best": 0, "clears": 0, "runs": 0, "owned": [], "seen": [], "ghosts": [],
 		"tutorial": false, "overlord": "overlord_pip", "recipes": [],
-		"sound": true, "coach": [], "cycle": 1, "sel_cycle": 1, "regret": 0, "castle": {}, "relics": [], "relic_eq": "", "ending": false}
+		"sound": true, "stats": {}, "ach": [], "coach": [], "cycle": 1, "sel_cycle": 1, "regret": 0, "castle": {}, "relics": [], "relic_eq": "", "ending": false}
+
+# ---------- 도전과제 ----------
+var ach_pending: Array = []
+
+func ach_value(key: String) -> int:
+	match key:
+		"best", "clears", "cycle":
+			return int(meta[key])
+		"ending":
+			return 1 if meta["ending"] else 0
+		"owned":
+			return meta["owned"].size()
+	return int(meta["stats"].get(key, 0))
+
+func add_stat(key: String, n: int) -> void:
+	meta["stats"][key] = int(meta["stats"].get(key, 0)) + n
+
+# 새로 달성한 도전과제를 처리하고 보상(곳간의 미련)을 지급한다. 달성한 항목 이름 목록을 돌려준다.
+func check_achievements() -> Array:
+	var got: Array = []
+	for a in d["achievements"]:
+		if meta["ach"].has(a["id"]):
+			continue
+		if ach_value(a["key"]) >= int(a["goal"]):
+			meta["ach"].append(a["id"])
+			meta["regret"] = int(meta["regret"]) + int(a["reward"])
+			got.append(a["name"])
+	if not got.is_empty():
+		ach_pending.append_array(got)
+		save()
+	return got
 
 func save() -> void:
 	if use_save:
@@ -652,6 +683,10 @@ func finish_battle(sim: Sim) -> Dictionary:
 	for h in sim.heroes:
 		if not h["alive"]:
 			killed.append(h["id"])
+	add_stat("heroes_killed", killed.size())
+	add_stat("cancel", int(sim.stat["cancel"]))
+	add_stat("lord", int(sim.stat["lord"]))
+	add_stat("guard_abs", int(sim.stat["guard_abs"]))
 	var boss := Rules.is_boss_wave(run["wave"], d, int(run.get("cycle", 1)))
 	var res := {"leaked": sim.leaked, "core_dmg": int(sim.core_damage), "killed": killed, "boss": boss, "survivors": sim.alive_heroes().size()}
 	# 마왕이 쓰러지면 곳간이 흔들린다
@@ -676,6 +711,7 @@ func finish_battle(sim: Sim) -> Dictionary:
 	run["core"] = minf(float(md.get("core_max", cfg["core_hp"])), run["core"] + heal)
 	run["mana"] += int(md.get("mana_wave", 0))
 	meta["best"] = maxi(meta["best"], run["wave"])
+	check_achievements()
 	if run["wave"] >= int(cfg["final_wave"]):
 		run["cleared"] = true
 		_end_run(true)
@@ -727,6 +763,7 @@ func _end_run(won: bool) -> void:
 			_save_ghost(m)
 	run["reward"] = rw
 	save()
+	check_achievements()
 	clear_run_save()
 
 func _save_ghost(m: Dictionary) -> void:

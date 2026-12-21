@@ -30,6 +30,10 @@
 - 전투 화면: `scripts/battle_stage.gd` 가 sim 이벤트를 받아 전투 전용 화면(몬스터 아래/용사 위, 공격·스킬·함정 연출, 스킬 준비 고리와 대상 표시)을 그린다. 새 스킬 연출은 `on_event`/`_cs_fx` 에 추가. 데모: `--demo=battle|battle5|cast`.
 - 전투 개입(지휘): `sim.manual=true` 일 때 기세(`cmd`)로 용사 견제(`do_stagger`)/수하 보호막(`do_guard`)/마왕 스킬 수동(`do_lord`). 수치는 `config.json` 의 `cmd_*`, `lord_cd`. 봇/건너뛰기는 `manual=false` 라 예전처럼 자동. 패배 분석은 `Rules.defeat_hints`.
 - 효과음: `scripts/sfx.gd` 가 코드로 합성 (파일 없음). 새 소리는 `RECIPES` 에 추가하고 `view.gd` `_event_sound` 에 연결. 켜기/끄기는 `meta.sound`.
+- 배경음악: `scripts/music.gd` 가 곡 2개(calm/battle)를 코드로 합성 (프레임 나눠 생성). 곡 수정은 `TRACKS`. 소리 켬/끔은 효과음과 공유.
+- 도전과제: `data/achievements.json` (key 는 best/clears/cycle/ending/owned 또는 `meta.stats` 항목), 판정은 `game_state.gd` 의 `check_achievements`.
+- 저장 코드(기기 이동): `game_state.gd` 의 `export_code/import_code` (BAG1: 접두사, 압축+base64). 웹에서는 `window.prompt` 로 주고받는다.
+- 도트 아트: `assets/` 는 `tools/art/*_gen.py` 가 만든다 (assets/README.md 참고).
 - 첫 플레이 안내: `view.gd` 의 `COACH`/`_coach_check` (한 번만 뜨는 팁, `meta.coach` 에 기록).
 - `draw_set_transform` 은 쓰지 말 것 (화면 흔들림 등 다른 변환을 지운다. 그림자는 다각형으로 그림).
 - 이어하기: 진행 중인 판은 `user://run.sav`(var_to_str, 형 보존)에 손 뗄 때마다 저장, 판이 끝나면 삭제. `save_store.gd` 의 `save_run/load_run`, `game_state.gd` 의 `save_run/resume_run`.

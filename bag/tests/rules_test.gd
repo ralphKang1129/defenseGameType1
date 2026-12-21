@@ -493,6 +493,7 @@ func new_feature_tests() -> void:
 	sw.done = true
 	for h in sw.heroes:
 		h["alive"] = false
+	g.meta["ach"] = g.d["achievements"].map(func(x): return x["id"])   # 도전과제 보너스 제외
 	g.finish_battle(sw)
 	check(g.run["cleared"] and g.meta["cycle"] == 8 and g.meta["ending"] and g.run["reward"]["ending"], "7차 클리어: 8차 해금 + 엔딩")
 	check(g.meta["regret"] == Rules.cycle_reward(true, 7, 10, d), "클리어 보상 지급")
@@ -509,6 +510,7 @@ func new_feature_tests() -> void:
 	sd.core_damage = 99.0
 	sd.leaked = true
 	sd.done = true
+	g.meta["ach"] = g.d["achievements"].map(func(x): return x["id"])   # 도전과제 보너스 제외
 	g.finish_battle(sd)
 	check(g.run["over"] and g.meta["cycle"] == 3 and g.meta["regret"] == Rules.cycle_reward(false, 2, 4, d) and g.meta["regret"] > 0, "패배: 차수 유지 + 웨이브 비례 보상")
 	# 데이터 검증: 모든 몬스터/용사가 필수 항목을 갖는다 (빠지면 실행 중 오류가 난다)
@@ -617,6 +619,32 @@ func new_feature_tests() -> void:
 	check(g2.import_code(code) and g2.meta["best"] == 7 and g2.meta["regret"] == 123 and g2.meta["owned"].size() == 2, "저장 코드로 진행 상황 복원")
 	check(g2.run.get("wave", 0) == 4 and g2.run["mana"] == 11 and typeof(g2.run["wave"]) == TYPE_INT, "저장 코드로 진행 중인 판도 복원 (형 유지)")
 	check(not g2.import_code("엉뚱한 글자") and not g2.import_code("BAG1:12:@@@@") and g2.meta["best"] == 7, "잘못된 코드는 거부하고 기존 저장 유지")
+	# 도전과제
+	fresh()
+	g.meta["best"] = 5
+	g.meta["regret"] = 0
+	var got: Array = g.check_achievements()
+	check(got.has("첫 고비") and g.meta["regret"] == 3 and g.meta["ach"].has("reach5"), "도전과제: 달성하면 보상 지급")
+	check(g.check_achievements().is_empty() and g.meta["regret"] == 3, "도전과제: 두 번 지급되지 않는다")
+	g.add_stat("cancel", 12)
+	check(g.check_achievements().has("기술 끊기"), "도전과제: 누적 통계로 달성")
+	var ach_ok := true
+	for ac in d["achievements"]:
+		if not (ac.has("id") and ac.has("name") and ac.has("key") and ac.has("goal") and ac.has("reward")):
+			ach_ok = false
+	check(ach_ok, "도전과제 데이터 항목이 모두 있다")
+	# 배경음악 합성 (여러 프레임에 나눠 만드는 작업이 끝까지 완료되는지)
+	var Mu: GDScript = load("res://scripts/music.gd")
+	var mus = Mu.new()
+	for tn in Mu.TRACKS:
+		mus._jobs.append(mus._start_job(tn))
+	var frames_n := 0
+	var t_start := Time.get_ticks_msec()
+	while not mus.work() and frames_n < 3000:
+		frames_n += 1
+	check(mus.ready.get("calm", false) and mus.ready.get("battle", false), "배경음악 2곡이 합성된다 (%d단계, %dms)" % [frames_n, Time.get_ticks_msec() - t_start])
+	var st: AudioStreamWAV = mus._streams["battle"]
+	check(st.loop_mode == AudioStreamWAV.LOOP_FORWARD and st.data.size() > 100000, "배경음악은 반복 재생")
 	# 효과음 합성
 	var Sx: GDScript = load("res://scripts/sfx.gd")
 	var sfx_t = Sx.new()

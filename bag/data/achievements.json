@@ -1,0 +1,16 @@
+[
+ {"id": "reach5", "name": "첫 고비", "desc": "5웨이브를 넘긴다", "key": "best", "goal": 5, "reward": 3},
+ {"id": "reach8", "name": "깊은 곳까지", "desc": "8웨이브를 넘긴다", "key": "best", "goal": 8, "reward": 5},
+ {"id": "first_clear", "name": "곳간 수호자", "desc": "10웨이브를 막아낸다", "key": "clears", "goal": 1, "reward": 10},
+ {"id": "clear3", "name": "단골 마왕", "desc": "클리어를 3번 한다", "key": "clears", "goal": 3, "reward": 15},
+ {"id": "cycle3", "name": "회귀자", "desc": "3차 원정에 도달한다", "key": "cycle", "goal": 3, "reward": 20},
+ {"id": "ending", "name": "끝나지 않는 곳간", "desc": "엔딩을 본다", "key": "ending", "goal": 1, "reward": 50},
+ {"id": "slay100", "name": "용사 사냥꾼", "desc": "용사를 100명 쓰러뜨린다", "key": "heroes_killed", "goal": 100, "reward": 8},
+ {"id": "slay500", "name": "용사 학살자", "desc": "용사를 500명 쓰러뜨린다", "key": "heroes_killed", "goal": 500, "reward": 25},
+ {"id": "cancel10", "name": "기술 끊기", "desc": "용사의 기술을 10번 끊는다", "key": "cancel", "goal": 10, "reward": 8},
+ {"id": "cancel50", "name": "선수필승", "desc": "용사의 기술을 50번 끊는다", "key": "cancel", "goal": 50, "reward": 20},
+ {"id": "lord20", "name": "마왕의 위엄", "desc": "마왕 스킬을 20번 쓴다", "key": "lord", "goal": 20, "reward": 8},
+ {"id": "guard1000", "name": "든든한 방패", "desc": "보호막으로 피해 1000을 막는다", "key": "guard_abs", "goal": 1000, "reward": 8},
+ {"id": "dex16", "name": "수집가", "desc": "몬스터 16종을 모은다", "key": "owned", "goal": 16, "reward": 10},
+ {"id": "dex32", "name": "곳간 도감 완성", "desc": "몬스터 32종을 모두 모은다", "key": "owned", "goal": 32, "reward": 40}
+]

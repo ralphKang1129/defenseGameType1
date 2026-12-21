@@ -9,7 +9,10 @@ const Sim := preload("res://scripts/core/sim.gd")
 const MonsterArt := preload("res://scripts/monster_art.gd")
 const BattleStage := preload("res://scripts/battle_stage.gd")
 const Sfx := preload("res://scripts/sfx.gd")
+const Music := preload("res://scripts/music.gd")
 var sfx := Sfx.new()
+var music := Music.new()
+var _music_t := 0.0
 var _stage := BattleStage.new()
 var _art := MonsterArt.new()
 
@@ -52,6 +55,7 @@ var starter_opts: Array = []
 var starter_sel := -1
 var ov_pick := 0
 var show_help := false
+var show_ach := false
 var help_short := false
 var coach_txt := ""
 var coach_t := 0.0
@@ -78,6 +82,9 @@ func _ready() -> void:
 	game = GameState.new(not nosave)
 	sfx.attach(self)
 	sfx.enabled = bool(game.meta.get("sound", true))
+	music.enabled = sfx.enabled
+	if not nosave:
+		music.attach(self)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 	var demo := false
@@ -109,6 +116,9 @@ func _demo(kind: String) -> void:
 	game.meta["relics"] = ["relic_key", "relic_crown"]
 	game.meta["relic_eq"] = "relic_crown"
 	if kind == "title":
+		return
+	if kind == "ach":
+		show_ach = true
 		return
 	if kind == "help":
 		show_help = true
@@ -741,6 +751,16 @@ func _process(dt: float) -> void:
 			ph = Ph.TITLE
 	toast_t = maxf(0.0, toast_t - dt)
 	coach_t = maxf(0.0, coach_t - dt)
+	if not nosave:
+		music.work()
+		_music_t -= dt
+		if _music_t <= 0.0:
+			_music_t = 0.5
+			music.play("battle" if ph == Ph.BATTLE else "calm")
+	if not game.ach_pending.is_empty() and ph != Ph.BATTLE and ph != Ph.BOOT:
+		_say("도전과제 달성! " + ", ".join(game.ach_pending))
+		game.ach_pending.clear()
+		sfx.play("win")
 	if ph != Ph.BOOT and not nosave_demo:
 		_coach_check()
 	shake = maxf(0.0, shake - dt)
@@ -802,7 +822,9 @@ func _input(event: InputEvent) -> void:
 		drag["pos"] = make_input_local(event).position
 
 func _go_back() -> void:
-	if show_help:
+	if show_ach:
+		show_ach = false
+	elif show_help:
 		show_help = false
 	elif show_curses:
 		show_curses = false
@@ -1031,6 +1053,10 @@ func _on_button(id: String, arg: Variant) -> void:
 			dex_sel = ""
 			dex_tab = 0
 			dex_scroll = 0.0
+		"ach":
+			show_ach = true
+		"ach_ok":
+			show_ach = false
 		"help":
 			show_help = true
 			help_short = false
@@ -1071,6 +1097,7 @@ func _on_button(id: String, arg: Variant) -> void:
 			_import_code()
 		"sound":
 			sfx.enabled = not sfx.enabled
+			music.enabled = sfx.enabled
 			game.meta["sound"] = sfx.enabled
 			game.save()
 			sfx.play("click")
@@ -1143,6 +1170,8 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	if show_help:
 		_draw_help()
+	if show_ach:
+		_draw_ach()
 	if show_curses:
 		_draw_curses()
 	if coach_t > 0.0 and not show_help:
@@ -1155,6 +1184,31 @@ func _draw() -> void:
 		var a := minf(1.0, toast_t * 2.0)
 		_panel(Rect2(60, 600, 600, 60), Color(0, 0, 0, 0.82 * a), Color(0, 0, 0, 0), 14, 0)
 		_text_c(toast, Vector2(360, 630), 24, Color(1, 1, 1, a))
+
+func _draw_ach() -> void:
+	_modal = true
+	draw_rect(Rect2(0, 0, W, H), Color(0, 0, 0, 0.78))
+	_panel(Rect2(30, 60, 660, 1160), C_PANEL, C_GOLD, 22, 3)
+	var list: Array = game.d["achievements"]
+	var done := 0
+	for a in list:
+		if game.meta["ach"].has(a["id"]):
+			done += 1
+	_text_c("도전과제  %d/%d" % [done, list.size()], Vector2(360, 110), 36, C_GOLD)
+	var y := 150.0
+	for a in list:
+		var ok: bool = game.meta["ach"].has(a["id"])
+		var cur: int = mini(game.ach_value(a["key"]), int(a["goal"]))
+		_panel(Rect2(48, y, 624, 62), Color("2a2640") if not ok else Color("2c3a2c"), Color(1, 1, 1, 0.12), 10, 2)
+		_text(a["name"], Vector2(66, y + 26), 22, C_GOLD if ok else C_TEXT)
+		_text(a["desc"], Vector2(66, y + 51), 16, C_DIM)
+		if ok:
+			_text("완료", Vector2(0, y + 40), 22, C_GREEN, 650, HORIZONTAL_ALIGNMENT_RIGHT)
+		else:
+			_text("%d / %d" % [cur, int(a["goal"])], Vector2(0, y + 30), 20, C_TEXT, 650, HORIZONTAL_ALIGNMENT_RIGHT)
+			_text("%s +%d" % [game.currency_name(), int(a["reward"])], Vector2(0, y + 54), 15, Color("9fd8ff"), 650, HORIZONTAL_ALIGNMENT_RIGHT)
+		y += 68.0
+	_btn("ach_ok", Rect2(210, 1140, 300, 56), "닫기", true, C_BTN, 28)
 
 func _draw_help() -> void:
 	_modal = true
@@ -1224,12 +1278,13 @@ func _draw_title() -> void:
 	else:
 		_btn("start", Rect2(150, y, 420, 96), "던전 열기", unlocked_ov, C_BTN, 40)
 		y += 118.0
-	_btn("dex", Rect2(30, y, 200, 70), "도감", true, Color("4a4468"), 26)
+	_btn("dex", Rect2(30, y, 150, 70), "도감", true, Color("4a4468"), 24)
 	_btn("sound", Rect2(600, 24, 100, 46), "소리 켬" if sfx.enabled else "소리 끔", true, Color("3a3550"), 20)
 	_btn("code_out", Rect2(20, 24, 110, 46), "저장 내보내기", true, Color("3a3550"), 16)
 	_btn("code_in", Rect2(138, 24, 110, 46), "저장 가져오기", true, Color("3a3550"), 16)
-	_btn("castle", Rect2(250, y, 220, 70), "마왕의 성", true, Color("8a5a2a"), 26)
-	_btn("help", Rect2(490, y, 200, 70), "이용법", true, Color("4a4468"), 26)
+	_btn("castle", Rect2(200, y, 160, 70), "마왕의 성", true, Color("8a5a2a"), 22)
+	_btn("ach", Rect2(380, y, 150, 70), "도전과제", true, Color("4a4468"), 22)
+	_btn("help", Rect2(550, y, 140, 70), "이용법", true, Color("4a4468"), 22)
 	_text_c("%s %d   ·   유령 %d마리 대기 중" % [game.currency_name(), int(game.meta["regret"]), game.meta["ghosts"].size()], Vector2(360, y + 104), 22, Color("9fd8ff") if not game.meta["ghosts"].is_empty() else C_DIM)
 
 func _curse_name(id: String) -> String:
