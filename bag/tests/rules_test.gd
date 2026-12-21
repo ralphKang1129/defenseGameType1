@@ -200,6 +200,20 @@ func _init() -> void:
 	check(g.run["cleared"] and g.meta["clears"] == 1, "10웨이브 방어 시 클리어")
 	check(g.overlord_unlocked("overlord_grum"), "클리어하면 그룸 해금")
 	new_feature_tests()
+	# 전리품 조합 안내
+	var gh := GameState.new(false)
+	gh.new_run("overlord_pip", {"kind": "egg", "id": gh.d["monster_order"][1]})
+	var egg_id: String = gh.d["monster_order"][0]
+	var eo := {"t": "egg", "id": egg_id, "from": ""}
+	check(gh.loot_hint(eo) == "" or gh.loot_hint(eo).begins_with("같은") or gh.loot_hint(eo).begins_with("조합"), "전리품 안내: 기본 상태")
+	for i in 2:
+		gh.add_monster(Rules.new_inst(egg_id, gh._uid()))
+	check(gh.loot_hint(eo) == "★ 합성 가능!", "전리품 안내: 같은 몬스터 2마리면 합성 가능")
+	var gid0: String = gh.d["gear"].keys()[0]
+	var go := {"t": "gear", "id": gid0, "from": ""}
+	check(gh.loot_hint(go) == "", "전리품 안내: 장비 없으면 빈 안내")
+	gh.inv_add(gid0)
+	check(gh.loot_hint(go) == "+ 강화 가능!", "전리품 안내: 같은 장비 보유 시 강화 가능")
 	print(("\n전체 통과" if fails == 0 else "\n실패 %d건" % fails))
 	quit(1 if fails > 0 else 0)
 

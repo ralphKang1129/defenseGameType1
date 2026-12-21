@@ -430,6 +430,45 @@ func equip(inv_i: int, loc: Dictionary) -> String:
 	run["inv"][inv_i] = old
 	return ""
 
+# 전리품 카드에 보여줄 "고르면 이어지는 조합/합성/강화" 안내. 없으면 ""
+func loot_hint(o: Dictionary) -> String:
+	match o["t"]:
+		"egg":
+			var id: String = o["id"]
+			var same := 0
+			var owned := {}
+			for l in all_locs():
+				var m: Variant = get_mon(l)
+				if m == null or m["ghost"]:
+					continue
+				owned[m["id"]] = true
+				if m["id"] == id and int(m["star"]) == 1:
+					same += 1
+			if same >= 2:
+				return "★ 합성 가능!"
+			for rc in d["recipes"]:
+				var partner := ""
+				if rc["a"] == id:
+					partner = rc["b"]
+				elif rc["b"] == id:
+					partner = rc["a"]
+				if partner != "" and owned.has(partner):
+					return "조합 가능: " + d["monsters"][rc["to"]]["name"]
+			if same == 1:
+				return "같은 몬스터 1/3"
+		"gear":
+			var gid: String = o["id"]
+			if Rules.gear_plus(gid) >= int(cfg["gear_plus_max"]):
+				return ""
+			for it in run["inv"]:
+				if it == gid:
+					return "+ 강화 가능!"
+			for l in all_locs():
+				var m2: Variant = get_mon(l)
+				if m2 != null and m2["gear"].values().has(gid):
+					return "+ 강화 가능!"
+	return ""
+
 # 보관함 안에서 같은 장비 둘을 합쳐 +1 강화
 func merge_gear(i: int, j: int) -> String:
 	var a: String = run["inv"][i]

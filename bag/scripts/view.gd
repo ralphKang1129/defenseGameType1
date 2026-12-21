@@ -2026,8 +2026,17 @@ func _draw_loot() -> void:
 			_draw_item_tile(o["id"], Rect2(rc.position + Vector2(14, 14), Vector2(70, 70)))
 		_text(title, rc.position + Vector2(104, 40), 26, Color(1, 1, 1, a))
 		_para(desc, rc.position + Vector2(104, 68), 18, Color(C_DIM.r, C_DIM.g, C_DIM.b, a), 520, 24)
+		var hint: String = game.loot_hint(o)
+		var from_x := rc.end.x - 150
+		if hint != "":
+			var good := not hint.begins_with("같은")
+			var pc := Color("2f8f4a") if good else Color("56608a")
+			var pr := Rect2(rc.end.x - 190, rc.position.y + 6, 180, 28)
+			_panel(pr, Color(pc.r, pc.g, pc.b, a), Color(1, 1, 1, 0.5 * a), 12, 2)
+			_text_c(hint, pr.get_center(), 16, Color(1, 1, 1, a))
+			from_x = pr.position.x - 118
 		if o["from"] != "":
-			_text(game.d["heroes"][o["from"]]["name"] + "의 가방", Vector2(rc.end.x - 150, rc.position.y + 30), 15, Color(C_GOLD.r, C_GOLD.g, C_GOLD.b, a))
+			_text(game.d["heroes"][o["from"]]["name"] + "의 가방", Vector2(from_x, rc.position.y + 30), 15, Color(C_GOLD.r, C_GOLD.g, C_GOLD.b, a))
 		if a >= 1.0:
 			_area("loot", rc, i)
 
