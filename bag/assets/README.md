@@ -12,3 +12,9 @@ PNG, 투명 배경, 정사각 512x512 권장 (최소 256). **파일을 넣으면
 | `rooms/` | room_lava, room_ice, room_swamp, room_dark (방 배경, 가로로 긴 이미지 권장 680x158 비율) |
 
 유령 버전은 몬스터 이미지를 코드가 반투명 청백색으로 자동 처리한다.
+
+
+## 현재 이미지는 도트 생성기로 만든 것
+`tools/art/` 의 `monsters_gen.py`(monsters.json 의 look 규칙으로 자동), `heroes_gen.py`, `overlords_gen.py`, `sprites.py`(기사)가 32x32 도트를 찍고 8배 확대(256x256)해 이 폴더에 저장한다.
+다시 만들기: `python3 tools/art/monsters_gen.py assets && python3 tools/art/heroes_gen.py assets && python3 tools/art/overlords_gen.py assets` 후 `Godot --headless --path . --import`.
+직접 그린 그림으로 바꾸려면 같은 파일명으로 덮어쓰면 된다 (생성기를 다시 돌리면 덮어써지니 주의).
