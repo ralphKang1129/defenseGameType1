@@ -107,6 +107,7 @@ func _demo(kind: String) -> void:
 	game.meta["owned"] = ["mon_slime", "mon_bat", "mon_flame", "mon_frog", "mon_golem", "mon_magmaslime", "mon_inferno", "mon_mimic"]
 	game.meta["recipes"] = ["mon_magmaslime"]
 	game.meta["seen"] = ["hero_warrior", "hero_mage", "hero_rogue", "hero_cleric"]
+	game.meta["history"] = [{"ov": "overlord_pip", "wave": 8, "clear": false, "cycle": 1}, {"ov": "overlord_madam", "wave": 10, "clear": true, "cycle": 1}]
 	game.meta["ghosts"] = [{"id": "mon_slime", "hb": 6.0, "ab": 1.0, "lvl": 1}, {"id": "mon_ghoul", "hb": 3.0, "ab": 2.0, "lvl": 0}]
 	game.meta["tutorial"] = true
 	game.meta["cycle"] = 3
@@ -1285,6 +1286,14 @@ func _draw_title() -> void:
 	_btn("castle", Rect2(200, y, 160, 70), "마왕의 성", true, Color("8a5a2a"), 22)
 	_btn("ach", Rect2(380, y, 150, 70), "도전과제", true, Color("4a4468"), 22)
 	_btn("help", Rect2(550, y, 140, 70), "이용법", true, Color("4a4468"), 22)
+	var hist: Array = game.meta.get("history", [])
+	if not hist.is_empty():
+		_text_c("최근 원정", Vector2(360, y + 160), 18, C_DIM)
+		for k in mini(hist.size(), 3):
+			var hh: Dictionary = hist[hist.size() - 1 - k]
+			var oname: String = game.d["overlords"].get(hh["ov"], {}).get("name", "?")
+			var res_s := "클리어" if hh["clear"] else "%d웨이브에서 패배" % int(hh["wave"])
+			_text_c("%d차 · %s · %s" % [int(hh["cycle"]), oname, res_s], Vector2(360, y + 192 + k * 30), 18, C_GOLD if hh["clear"] else C_TEXT)
 	_text_c("%s %d   ·   유령 %d마리 대기 중" % [game.currency_name(), int(game.meta["regret"]), game.meta["ghosts"].size()], Vector2(360, y + 104), 22, Color("9fd8ff") if not game.meta["ghosts"].is_empty() else C_DIM)
 
 func _curse_name(id: String) -> String:

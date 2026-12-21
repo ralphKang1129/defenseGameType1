@@ -30,7 +30,7 @@ func _init(use_save_: bool = true) -> void:
 func _default_meta() -> void:
 	meta = {"ver": SAVE_VERSION, "best": 0, "clears": 0, "runs": 0, "owned": [], "seen": [], "ghosts": [],
 		"tutorial": false, "overlord": "overlord_pip", "recipes": [],
-		"sound": true, "stats": {}, "ach": [], "coach": [], "cycle": 1, "sel_cycle": 1, "regret": 0, "castle": {}, "relics": [], "relic_eq": "", "ending": false}
+		"sound": true, "history": [], "stats": {}, "ach": [], "coach": [], "cycle": 1, "sel_cycle": 1, "regret": 0, "castle": {}, "relics": [], "relic_eq": "", "ending": false}
 
 # ---------- 도전과제 ----------
 var ach_pending: Array = []
@@ -770,6 +770,13 @@ func finish_battle(sim: Sim) -> Dictionary:
 	run["result"] = res
 	return res
 
+# 끝난 판 기록 (최근 10판)
+func _log_history(cleared: bool) -> void:
+	var h: Array = meta["history"]
+	h.append({"ov": run["overlord"], "wave": int(run["wave"]), "clear": cleared, "cycle": int(meta["cycle"])})
+	while h.size() > 10:
+		h.pop_front()
+
 func top_monsters(n: int) -> Array:
 	var all: Array = []
 	for room in run["rooms"]:
@@ -785,6 +792,7 @@ func _end_run(won: bool) -> void:
 	var cyc: int = int(run.get("cycle", 1))
 	var gain := Rules.cycle_reward(won, cyc, int(run["wave"]) if not won else int(cfg["final_wave"]), d)
 	var rw := {"regret": gain, "cycle": cyc, "cycle_up": false, "ending": false}
+	_log_history(won)
 	meta["regret"] = int(meta["regret"]) + gain
 	if won:
 		meta["clears"] += 1
