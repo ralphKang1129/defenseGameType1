@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>작은 마을 테스트</title>
+<style>
+  body { margin:0; background:#1e1424; color:#f4f4f0; font-family:sans-serif; text-align:center; user-select:none; touch-action:none }
+  canvas { width:min(100vw, 960px); image-rendering:pixelated }
+  button { font-size:20px; min-width:56px; min-height:56px; margin:3px; border:2px solid #747c92; border-radius:8px; background:#38304a; color:#fff }
+</style>
+</head>
+<body>
+<canvas id="c" width="480" height="320"></canvas>
+<div>
+  <button data-k="ArrowLeft">←</button><button data-k="ArrowUp">↑</button><button data-k="ArrowDown">↓</button><button data-k="ArrowRight">→</button>
+  <button data-k=" ">행동</button>
+</div>
+<p>이동: 방향키 / WASD &nbsp;·&nbsp; 행동: 스페이스</p>
+<script>
+const ctx = document.getElementById('c').getContext('2d');
+const A = '../assets/';
+const img = p => { const i = new Image(); i.src = A + p + '.png'; return i; };
+const tile = Object.fromEntries(['grass','dirt','water','wood','stone_floor'].map(n => [n, img('tiles/' + n)]));
+const art = {
+  villager: img('characters/villager_sheet'), tree: img('objects/tree'), stump: img('objects/stump'),
+  house: img('objects/house'), torch: img('animations/torch_sheet'),
+  stone: img('items/mining/stone'), iron: img('items/mining/iron_ore'), gold: img('items/mining/gold_ore'),
+  log: img('items/gathering/log'), fish: img('items/food/fish'),
+  axe: img('animations/villager/axe_sheet'), pickaxe: img('animations/villager/pickaxe_sheet'),
+  fishing: img('animations/villager/fishing_sheet')
+};
+const DELAY = { axe:[90,80,170,40,40,110,90,120], pickaxe:[90,80,170,40,40,110,90,120], fishing:[150,90,200,50,50,90,300,300] };
+const names = { stone:'돌', iron:'철광석', gold:'금광석', log:'통나무', fish:'생선' };
+const bag = { stone:0, iron:0, gold:0, log:0, fish:0 };
+
+const rocks = [['stone',40,70],['iron',96,52],['gold',52,128],['stone',124,108],['iron',30,188]]
+  .map(([kind,x,y]) => ({ type:'rock', kind, x, y, hp:3, back:0 }));
+const trees = [[392,72],[444,112],[344,116],[424,176]].map(([x,y]) => ({ type:'tree', x, y, hp:3, back:0 }));
+const pond = { x:288, y:224, w:192, h:96 };
+const player = { x:224, y:150, dir:'down', flip:false, walk:0, act:null };
+const keys = new Set();
+let message = '광산(왼쪽) · 숲(오른쪽) · 낚시터(오른쪽 아래)', pop = [];
+
+addEventListener('keydown', e => { keys.add(e.key.length > 1 ? e.key : e.key.toLowerCase()); if (e.key === ' ' || e.key.startsWith('Arrow')) e.preventDefault(); });
+addEventListener('keyup', e => keys.delete(e.key.length > 1 ? e.key : e.key.toLowerCase()));
+for (const b of document.querySelectorAll('button')) {
+  b.onpointerdown = () => keys.add(b.dataset.k);
+  b.onpointerup = b.onpointerleave = b.onpointercancel = () => keys.delete(b.dataset.k);
+}
+
+function blocked(x, y) {
+  if (x < 8 || x > 472 || y < 24 || y > 312) return true;
+  const onDock = x > 258 && x < 316 && y > 262 && y < 290;
+  if (!onDock && x > pond.x - 6 && y > pond.y - 2) return true;               // 연못(다리는 통과)
+  if (x > 184 && x < 264 && y > 40 && y < 112) return true;               // 집
+  if (rocks.some(r => r.hp > 0 && Math.abs(x - r.x) < 16 && Math.abs(y - r.y - 4) < 12)) return true;
+  return trees.some(t => Math.abs(x - t.x) < 12 && Math.abs(y - t.y) < 8);
+}
+
+function target() {
+  const near = [...rocks, ...trees].filter(o => o.hp > 0 && Math.hypot(o.x - player.x, o.y - player.y) < 46);
+  near.sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y));
+  if (near[0]) return near[0];
+  if (player.x > pond.x - 28 && player.y > pond.y - 24) return { type:'pond', x:pond.x + 40, y:pond.y + 30 };
+}
+
+function startAction() {
+  const t = target();
+  if (!t) { message = '가까이에 할 수 있는 일이 없어요'; return; }
+  const tool = { rock:'pickaxe', tree:'axe', pond:'fishing' }[t.type];
+  let to;
+  if (t.type === 'pond') { to = { x:300, y:280 }; player.flip = false; }
+  else {
+    const gap = t.type === 'tree' ? 27 : 26;
+    player.flip = t.x < player.x;
+    if (t.x + (player.flip ? gap : -gap) < 10) player.flip = true;
+    to = { x:t.x + (player.flip ? gap : -gap), y:t.y + (t.type === 'tree' ? 3 : 13) };
+  }
+  player.dir = 'right';
+  player.act = { tool, target:t, to, frame:0, time:0 };
+}
+
+function reward(kind) {
+  bag[kind]++;
+  message = names[kind] + ' 획득!';
+  pop.push({ kind, x:player.x, y:player.y - 30, life:800 });
+}
+
+function update(dt) {
+  for (const o of [...rocks, ...trees]) if (o.hp <= 0 && (o.back -= dt) <= 0) o.hp = 3;
+  for (const o of [...rocks, ...trees]) o.shake = Math.max(0, (o.shake || 0) - dt);
+  pop = pop.filter(p => (p.life -= dt) > 0);
+  const act = player.act;
+  if (act) {
+    const far = Math.hypot(act.to.x - player.x, act.to.y - player.y);
+    if (far > 0.5) {                       // 먼저 자리를 잡는다
+      const k = Math.min(1, dt * 0.12 / far);
+      player.x += (act.to.x - player.x) * k;
+      player.y += (act.to.y - player.y) * k;
+      player.walk += dt;
+      return;
+    }
+    player.walk = 0;
+    act.time += dt;
+    while (act.time >= DELAY[act.tool][act.frame]) {
+      act.time -= DELAY[act.tool][act.frame++];
+      if (act.tool !== 'fishing' && act.frame === 5) {          // 부딪히는 순간
+        act.target.shake = 220;
+        if (--act.target.hp === 0) { act.target.back = 6000; reward(act.target.kind || 'log'); }
+      }
+      if (act.frame === 8) { if (act.tool === 'fishing') reward('fish'); player.act = null; return; }
+    }
+    return;
+  }
+  if (keys.has(' ')) return startAction();
+  let dx = (keys.has('ArrowRight') || keys.has('d')) - (keys.has('ArrowLeft') || keys.has('a'));
+  let dy = (keys.has('ArrowDown') || keys.has('s')) - (keys.has('ArrowUp') || keys.has('w'));
+  if (!dx && !dy) { player.walk = 0; return; }
+  const step = dt * 0.09 / Math.hypot(dx, dy);
+  if (!blocked(player.x + dx * step, player.y)) player.x += dx * step;
+  if (!blocked(player.x, player.y + dy * step)) player.y += dy * step;
+  player.walk += dt;
+  player.dir = dx ? 'right' : dy > 0 ? 'down' : 'up';
+  player.flip = dx < 0;
+}
+
+function sprite(image, sx, sy, size, x, y, flip) {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  if (flip) ctx.scale(-1, 1);
+  ctx.drawImage(image, sx, sy, size, size, -size / 2, 0, size, size);
+  ctx.restore();
+}
+
+function area(name, x, y, w, h) {
+  for (let j = y; j < y + h; j += 32) for (let i = x; i < x + w; i += 32) ctx.drawImage(tile[name], i, j);
+}
+
+const wobble = o => o.shake ? Math.round(Math.sin(o.shake / 18) * 2) : 0;
+
+function draw(now) {
+  ctx.imageSmoothingEnabled = false;
+  area('grass', 0, 0, 480, 320);
+  area('stone_floor', 0, 0, 160, 224);
+  area('dirt', 160, 128, 192, 32);
+  area('dirt', 208, 112, 32, 160);
+  area('water', pond.x, pond.y, pond.w, pond.h);
+  area('wood', pond.x - 32, pond.y + 32, 64, 32);
+
+  const things = [
+    { y:110, draw:() => ctx.drawImage(art.house, 176, 18) },
+    ...rocks.filter(r => r.hp > 0).map(r => ({ y:r.y + 12, draw:() => ctx.drawImage(art[r.kind], r.x - 16 + wobble(r), r.y - 16) })),
+    ...trees.map(t => ({ y:t.y, draw:() => ctx.drawImage(t.hp > 0 ? art.tree : art.stump, t.x - 32 + wobble(t), t.y - 56) })),
+    ...[[150,40],[150,180]].map(([x,y]) => ({ y:y + 16, draw:() => sprite(art.torch, (Math.floor(now / 70) % 16) * 32, 0, 32, x, y - 16) })),
+    { y:player.y, draw:drawPlayer }
+  ];
+  things.sort((a, b) => a.y - b.y).forEach(t => t.draw());
+
+  for (const p of pop) ctx.drawImage(art[p.kind], p.x - 12, p.y - (800 - p.life) / 40, 24, 24);
+
+  ctx.fillStyle = '#1e1424cc';
+  ctx.fillRect(0, 0, 480, 26);
+  ctx.fillStyle = '#f4f4f0';
+  ctx.font = '12px sans-serif';
+  Object.keys(bag).forEach((k, i) => { ctx.drawImage(art[k], 6 + i * 52, 1, 24, 24); ctx.fillText(bag[k], 32 + i * 52, 18); });
+  ctx.textAlign = 'right';
+  ctx.fillText(message, 474, 18);
+  ctx.textAlign = 'left';
+}
+
+function drawPlayer() {
+  const act = player.act;
+  if (act && !player.walk) {                 // 행동 시트에는 캐릭터와 도구가 함께 들어 있다
+    ctx.save();
+    ctx.translate(Math.round(player.x), Math.round(player.y));
+    if (player.flip) ctx.scale(-1, 1);
+    ctx.drawImage(art[act.tool], act.frame * 96, 0, 96, 96, -48, -72, 96, 96);
+    ctx.restore();
+    return;
+  }
+  const row = { down:0, up:1, right:2 }[player.dir];
+  const frame = player.walk ? [1, 0, 2, 0][Math.floor(player.walk / 130) % 4] : 0;
+  sprite(art.villager, frame * 32, row * 32, 32, player.x, player.y - 30 - (frame ? 1 : 0), player.flip);
+}
+
+let last = performance.now();
+requestAnimationFrame(function loop(now) {
+  update(Math.min(now - last, 50));
+  last = now;
+  draw(now);
+  requestAnimationFrame(loop);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>에셋 관리</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; background:#1e1424; color:#f4f4f0; font-family:sans-serif; display:grid; grid-template-columns:180px 1fr 340px; height:100vh }
+  nav, main, aside { overflow:auto; padding:14px }
+  nav, aside { background:#2c263a }
+  h1 { font-size:17px; margin:0 0 12px }
+  button, input[type=search] { font:inherit; color:#f4f4f0; background:#38304a; border:1px solid #50566c; border-radius:6px; padding:6px 10px }
+  button { cursor:pointer }
+  button.on { background:#3f78d0; border-color:#56a8e4 }
+  nav button { display:flex; justify-content:space-between; width:100%; margin-bottom:4px; text-align:left }
+  nav small { opacity:.6 }
+  input[type=search] { width:100%; margin-bottom:12px }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:10px }
+  .card { display:flex; flex-direction:column; align-items:center; gap:6px; padding:8px; font-size:13px }
+  canvas { image-rendering:pixelated; max-width:100% }
+  .stage { display:flex; justify-content:center; align-items:center; min-height:300px; border-radius:8px; margin-bottom:10px }
+  .row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:10px; font-size:13px }
+  code { display:block; word-break:break-all; font-size:12px; background:#1e1424; padding:8px; border-radius:6px; margin-bottom:8px }
+  @media (max-width:800px) { body { display:block; height:auto } }
+</style>
+</head>
+<body>
+<nav><h1>에셋 관리</h1><div id="menu"></div></nav>
+<main><input type="search" id="search" placeholder="이름 검색 (예: 곡괭이, 철)"><h1 id="title"></h1><div class="grid" id="grid"></div></main>
+<aside>
+  <h1 id="name">에셋을 선택하세요</h1>
+  <div class="stage" id="stage"><canvas id="big"></canvas></div>
+  <div class="row">
+    <button id="play">멈춤</button><button id="prev">◀</button><button id="next">▶</button><span id="info"></span>
+  </div>
+  <div class="row">속도 <input type="range" id="speed" min="0.25" max="2" step="0.25" value="1"><span id="speedText">1x</span></div>
+  <div class="row"><button id="flip">좌우 반전</button><button id="bg">배경 바꾸기</button></div>
+  <code id="path"></code>
+  <button id="copy">파일 경로 복사</button>
+  <div class="row" style="margin-top:14px">프레임 전체</div>
+  <div class="row" id="strip"></div>
+</aside>
+<script src="manifest.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const cache = {};
+const image = src => cache[src] || (cache[src] = Object.assign(new Image(), { src:'../assets/' + src }));
+const BACKS = ['#44384f', '#58bf52', '#747c92', '#f4f4f0', '#000'];
+let group = 0, cards = [], picked = null, playing = true, frame = 0, clock = 0, speed = 1, flip = false, back = 0;
+
+function paint(canvas, item, index, mirrored) {
+  const ctx = canvas.getContext('2d'), [sx, sy] = item.frames[index], reps = item.tile && canvas.dataset.big ? 4 : 1;
+  if (canvas.width !== item.w * reps) { canvas.width = item.w * reps; canvas.height = item.h * reps; }
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  if (mirrored) { ctx.translate(canvas.width, 0); ctx.scale(-1, 1); }
+  for (let y = 0; y < reps; y++) for (let x = 0; x < reps; x++)
+    ctx.drawImage(image(item.src), sx, sy, item.w, item.h, x * item.w, y * item.h, item.w, item.h);
+  ctx.restore();
+}
+
+function frameAt(item, time) {
+  let t = time % item.delays.reduce((a, b) => a + b, 0), i = 0;
+  while (t >= item.delays[i]) t -= item.delays[i++];
+  return i;
+}
+
+function show() {
+  const word = $('search').value.trim();
+  const items = word ? GROUPS.flatMap(g => g.items).filter(i => (i.label + i.src).includes(word)) : GROUPS[group].items;
+  $('title').textContent = word ? `검색 결과 ${items.length}개` : GROUPS[group].title;
+  [...$('menu').children].forEach((b, i) => b.classList.toggle('on', !word && i === group));
+  $('grid').replaceChildren();
+  cards = items.map(item => {
+    const card = document.createElement('button'), canvas = document.createElement('canvas'), label = document.createElement('span');
+    card.className = 'card';
+    canvas.style.width = '96px';
+    label.textContent = item.label;
+    card.append(canvas, label);
+    card.onclick = () => select(item);
+    $('grid').append(card);
+    return { item, canvas };
+  });
+}
+
+function select(item) {
+  picked = item; frame = 0; clock = 0; playing = item.frames.length > 1;
+  $('name').textContent = item.label;
+  $('path').textContent = 'assetsTest/assets/' + item.src;
+  $('play').textContent = playing ? '멈춤' : '재생';
+  $('big').dataset.big = 1;
+  $('big').style.width = item.w >= 64 ? '288px' : '256px';
+  $('strip').replaceChildren(...item.frames.map((_, i) => {
+    const b = document.createElement('button'), c = document.createElement('canvas');
+    b.style.padding = '2px'; c.style.width = '48px';
+    b.title = item.delays[i] + 'ms';
+    b.append(c);
+    b.onclick = () => { playing = false; frame = i; $('play').textContent = '재생'; };
+    image(item.src).decode().then(() => paint(c, item, i));
+    return b;
+  }));
+}
+
+function step(d) {
+  if (!picked) return;
+  playing = false; $('play').textContent = '재생';
+  frame = (frame + d + picked.frames.length) % picked.frames.length;
+}
+
+GROUPS.forEach((g, i) => {
+  const b = document.createElement('button');
+  b.innerHTML = `<span>${g.title}</span><small>${g.items.length}</small>`;
+  b.onclick = () => { group = i; $('search').value = ''; show(); };
+  $('menu').append(b);
+});
+$('search').oninput = show;
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? '멈춤' : '재생'; };
+$('prev').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+$('speed').oninput = e => { speed = +e.target.value; $('speedText').textContent = speed + 'x'; };
+$('flip').onclick = () => { flip = !flip; $('flip').classList.toggle('on', flip); };
+$('bg').onclick = () => $('stage').style.background = BACKS[back = (back + 1) % BACKS.length];
+$('copy').onclick = () => picked && navigator.clipboard.writeText($('path').textContent).then(() => { $('copy').textContent = '복사됨'; setTimeout(() => $('copy').textContent = '파일 경로 복사', 1200); });
+$('stage').style.background = BACKS[0];
+
+const hash = decodeURIComponent(location.hash.slice(1));
+if (hash) group = Math.max(0, GROUPS.findIndex(g => g.title === hash));
+show();
+select(GROUPS[group].items[0]);
+
+let last = performance.now();
+requestAnimationFrame(function loop(now) {
+  const dt = now - last; last = now;
+  for (const { item, canvas } of cards) paint(canvas, item, frameAt(item, now));
+  if (picked) {
+    if (playing) { clock += dt * speed; frame = frameAt(picked, clock); }
+    paint($('big'), picked, frame, flip);
+    $('info').textContent = `프레임 ${frame + 1}/${picked.frames.length} · ${picked.delays[frame]}ms`;
+  }
+  requestAnimationFrame(loop);
+});
+</script>
+</body>
+</html>

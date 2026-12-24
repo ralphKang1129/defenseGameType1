@@ -1,5 +1,8 @@
-# Defense Game
-Godot 4.7 모바일 디펜스 게임 (Web 내보내기).
+# Defense Game 저장소
 
-- 로컬: Godot로 폴더 열기 → F5
-- 폰 확인(외부): main에 push → GitHub Pages 자동 배포 → URL 접속
+- `game/` 방어 게임 (Godot 4.7)
+- `bag/` 가방 용사 (Godot 4.7)
+- `assetsTest/` 도트 에셋 실험실
+
+`main` 에 push 하면 GitHub Pages 로 자동 배포됩니다.
+로컬에서는 Godot 으로 `game/` 또는 `bag/` 폴더를 엽니다.
