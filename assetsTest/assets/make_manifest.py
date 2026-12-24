@@ -25,14 +25,14 @@ TOOL_MOTIONS = {
 }
 
 
-def entry(label, path, frame=None, delays=None, row=0, order=None, **extra):
+def entry(label, path, frame=None, delays=None, row=0, order=None, fh=None, **extra):
     """frame 이 없으면 한 장짜리 그림, 있으면 가로로 이어진 정사각형 프레임."""
     file = ROOT / path
     width, height = struct.unpack(">II", file.read_bytes()[16:24])
     size = frame or width
     frames = order if order else range(width // size if frame else 1)
-    return dict(label=label, src=path, w=size, h=frame or height,
-                frames=[[i * size, row * size] for i in frames],
+    return dict(label=label, src=path, w=size, h=fh or frame or height,
+                frames=[[i * size, row * (fh or size)] for i in frames],
                 delays=delays or [100] * len(list(frames)), **extra)
 
 
@@ -42,8 +42,8 @@ def icons(folder):
 
 def build():
     walk = "characters/villager_sheet.png"
-    characters = [entry(f"서기 · {ko}", walk, 32, row=r, order=[0], delays=[500]) for r, ko in enumerate(("앞", "뒤", "옆"))]
-    characters += [entry(f"걷기 · {ko}", walk, 32, row=r, order=[1, 0, 2, 0], delays=[130] * 4)
+    characters = [entry(f"서기 · {ko}", walk, 32, row=r, order=[0], delays=[500], fh=48) for r, ko in enumerate(("앞", "뒤", "옆"))]
+    characters += [entry(f"걷기 · {ko}", walk, 32, row=r, order=[1, 0, 2, 0], delays=[130] * 4, fh=48)
                    for r, ko in enumerate(("앞", "뒤", "옆"))]
     actions = [entry(f"{LABEL[n]} 동작", f"animations/villager/{n}_sheet.png", 96, CAST if n == "fishing" else ACTION)
                for n in ("pickaxe", "axe", "sword", "fishing")]

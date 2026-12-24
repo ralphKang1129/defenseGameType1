@@ -233,18 +233,18 @@ def attack_frame(tier, i, size=64, pivot=(29, 35)):
 
 
 def sheet_of(rows, gap=4, bg=(44, 38, 58, 255)):
-    size = len(rows[0][0])
+    ph, size = len(rows[0][0]), len(rows[0][0][0])
     width = max(len(r) for r in rows) * (size + gap) + gap
-    out = [[bg] * width for _ in range(len(rows) * (size + gap) + gap)]
+    out = [[bg] * width for _ in range(len(rows) * (ph + gap) + gap)]
     for r, row in enumerate(rows):
         for c, img in enumerate(row):
-            for y in range(size):
+            for y in range(ph):
                 for x in range(size):
                     px = img[y][x]
                     if px[3]:
                         k = px[3] / 255
                         mixed = tuple(int(px[n] * k + bg[n] * (1 - k)) for n in range(3))
-                        out[gap + r * (size + gap) + y][gap + c * (size + gap) + x] = mixed + (255,)
+                        out[gap + r * (ph + gap) + y][gap + c * (size + gap) + x] = mixed + (255,)
     return out
 
 

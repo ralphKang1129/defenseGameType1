@@ -9,45 +9,60 @@ SHIRT = ramp("2b2170 3a46a8 3f78d0 56a8e4")
 RED = ramp("6b1230 85193c bd2b47 e54b55")
 
 
+H = 48  # 마을 주민 캔버스 높이 (32x48, 머리 약 1/4)
+
+
 def villager(facing, step, arm=True):
-    """facing: down, up, right. step: 0 서기, 1·2 걷기"""
-    img = [[(0, 0, 0, 0)] * 32 for _ in range(32)]
+    """facing: down, up, right. step: 0 서기, 1·2 걷기. 32x48, 발 바닥 y=45."""
+    img = [[(0, 0, 0, 0)] * 32 for _ in range(H)]
 
     def box(x0, y0, x1, y1, color):
         for y in range(y0, y1 + 1):
             for x in range(x0, x1 + 1):
                 img[y][x] = color
 
-    left, right = (1, 0) if step == 1 else (0, 1) if step == 2 else (0, 0)
-    box(11, 24, 14, 29 - left * 2, BROWN[1])
-    box(17, 24, 20, 29 - right * 2, BROWN[1])
-    box(10, 17, 21, 24, SHIRT[2])
-    box(19, 17, 21, 24, SHIRT[1])
-    box(10, 23, 21, 24, BROWN[2])
+    lift_l, lift_r = (2, 0) if step == 1 else (0, 2) if step == 2 else (0, 0)
+    bob = 1 if step else 0
+    # 다리와 장화
+    for x0, lift in ((11, lift_l), (17, lift_r)):
+        box(x0, 31 - bob, x0 + 3, 42 - lift, BROWN[1])
+        box(x0, 42 - lift, x0 + 3, 45 - lift, BROWN[0])
+    if facing == "right":  # 옆모습은 다리가 겹쳐 보이게
+        pass
+    # 몸통, 허리띠
+    box(10, 17 - bob, 21, 30 - bob, SHIRT[2])
+    box(18, 17 - bob, 21, 30 - bob, SHIRT[1])
+    box(10, 27 - bob, 21, 29 - bob, BROWN[2])
+    box(15, 27 - bob, 16, 29 - bob, GOLD[2])
+    # 팔
     if not arm:
         pass
     elif facing == "right":
-        box(14, 18, 17, 23, SHIRT[1])
-        box(14, 23, 17, 24, SKIN[2])
+        box(14, 18 - bob, 17, 27 - bob, SHIRT[1])
+        box(14, 27 - bob, 17, 29 - bob, SKIN[2])
     else:
-        box(7, 18, 9, 23 - right, SHIRT[3])
-        box(22, 18, 24, 23 - left, SHIRT[1])
-        box(7, 23 - right, 9, 24 - right, SKIN[2])
-        box(22, 23 - left, 24, 24 - left, SKIN[2])
-    paint(img, ellipse(15.5, 10, 8.5, 8), SKIN[1:])
-    hair = ellipse(15.5, 8, 9.5, 7)
-    for y in range(20):
+        sw_l, sw_r = (step == 2) * 1, (step == 1) * 1
+        box(7, 18 - bob, 9, 27 - bob + sw_l, SHIRT[3])
+        box(22, 18 - bob, 24, 27 - bob + sw_r, SHIRT[1])
+        box(7, 27 - bob + sw_l, 9, 29 - bob + sw_l, SKIN[2])
+        box(22, 27 - bob + sw_r, 24, 29 - bob + sw_r, SKIN[2])
+    # 머리 (몸 위에 놓는다)
+    top = 3 - bob
+    paint(img, ellipse(15.5, top + 7, 6.5, 6.5), SKIN[1:])
+    box(14, top + 12, 17, top + 14, SKIN[1])
+    hair = ellipse(15.5, top + 5.5, 7.5, 6)
+    for y in range(top, top + 14):
         for x in range(32):
             if facing == "up":
-                cover = hair(x, y) or ellipse(15.5, 11, 8.5, 6.5)(x, y)
+                cover = hair(x, y) or ellipse(15.5, top + 8, 6.5, 5.5)(x, y)
             elif facing == "right":
-                cover = hair(x, y) and (y < 8 or x < 14) or (7 <= x <= 11 and 8 <= y <= 14)
+                cover = hair(x, y) and (y < top + 6 or x < 14) or (9 <= x <= 12 and top + 6 <= y <= top + 11)
             else:
-                cover = hair(x, y) and (y < 8 or x < 9 or x > 22)
+                cover = hair(x, y) and (y < top + 6 or x < 10 or x > 21)
             if cover:
-                img[y][x] = BROWN[3] if x + y < 20 else BROWN[2]
+                img[y][x] = BROWN[3] if x + y < 24 else BROWN[2]
     for x in {"down": (12, 18), "right": (19,), "up": ()}[facing]:
-        box(x, 10, x + 1, 12, INK)
+        box(x, top + 7, x + 1, top + 9, INK)
     return outline(img)
 
 
@@ -105,7 +120,7 @@ def house():
 if __name__ == "__main__":
     out = ROOT / "characters"
     frames = [[villager(f, s) for s in (0, 1, 2)] for f in ("down", "up", "right")]
-    save_png(out / "villager_sheet.png", [sum((img[y] for img in row), []) for row in frames for y in range(32)])
+    save_png(out / "villager_sheet.png", [sum((img[y] for img in row), []) for row in frames for y in range(H)])
     save_png(out / "preview.png", sheet_of(frames), 4)
     for make in (tree, stump, house):
         save_png(ROOT / "objects" / f"{make.__name__}.png", make())

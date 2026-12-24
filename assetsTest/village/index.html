@@ -125,11 +125,11 @@ function update(dt) {
   player.flip = dx < 0;
 }
 
-function sprite(image, sx, sy, size, x, y, flip) {
+function sprite(image, sx, sy, size, x, y, flip, h = size) {
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y));
   if (flip) ctx.scale(-1, 1);
-  ctx.drawImage(image, sx, sy, size, size, -size / 2, 0, size, size);
+  ctx.drawImage(image, sx, sy, size, h, -size / 2, 0, size, h);
   ctx.restore();
 }
 
@@ -181,7 +181,7 @@ function drawPlayer() {
   }
   const row = { down:0, up:1, right:2 }[player.dir];
   const frame = player.walk ? [1, 0, 2, 0][Math.floor(player.walk / 130) % 4] : 0;
-  sprite(art.villager, frame * 32, row * 32, 32, player.x, player.y - 30 - (frame ? 1 : 0), player.flip);
+  sprite(art.villager, frame * 32, row * 48, 32, player.x, player.y - 46, player.flip, 48);
 }
 
 let last = performance.now();
