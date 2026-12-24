@@ -9,7 +9,7 @@ from make_village import CHIPS, BROWN, CREAM
 from make_world import villager, SHIRT, SKIN
 
 W = 96
-SCALE = 1.0  # 캐릭터 키에 맞춘 도구 크기
+SCALE = 0.62  # 캐릭터 키에 맞춘 도구 크기
 
 SWINGS = {
     #          도구 각도                              몸 기울기
@@ -35,10 +35,10 @@ def body(lean):
     """팔 없는 옆모습. 윗몸만 lean 만큼 움직이고 발은 고정."""
     img = empty()
     for y, row in enumerate(villager("right", 0, arm=False)):
-        dx = lean if y < 30 else 0
+        dx = lean if y < 23 else 0
         for x, color in enumerate(row):
             if color[3]:
-                img[26 + y][32 + x + dx] = color
+                img[42 + y][32 + x + dx] = color
     return img
 
 
@@ -73,12 +73,12 @@ def tool_layer(shape, hand, degrees):
 
 def hand_at(shoulder, degrees):
     a = math.radians(max(-35, min(115, degrees)))
-    return (shoulder[0] + 4 + 9 * math.cos(a), shoulder[1] + 1 - 9 * math.sin(a))
+    return (shoulder[0] + 3 + 6 * math.cos(a), shoulder[1] + 1 - 6 * math.sin(a))
 
 
 def swing_frame(name, i):
     shape, angles, leans = SWINGS[name]
-    shoulder = (47 + leans[i], 46)
+    shoulder = (47 + leans[i], 57)
     hand = hand_at(shoulder, angles[i])
     img = empty()
     if i in (3, 4, 5):  # 궤적
@@ -125,7 +125,7 @@ def fishing_frame(i):
     angle = [45, 100, 130, 80, 35, 30, 32, 30][i]
     lean = [0, -1, -2, 1, 3, 1, 1, 1][i]
     bobber = [None, None, None, (66, 34), (80, 50), (84, 74), (84, 77), (84, 74)][i]
-    shoulder = (47 + lean, 46)
+    shoulder = (47 + lean, 57)
     hand = hand_at(shoulder, angle)
     a = math.radians(angle)
     tip = (hand[0] + 22 * math.cos(a), hand[1] - 22 * math.sin(a))

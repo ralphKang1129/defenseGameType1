@@ -181,7 +181,7 @@ function drawPlayer() {
   }
   const row = { down:0, up:1, right:2 }[player.dir];
   const frame = player.walk ? [1, 0, 2, 0][Math.floor(player.walk / 130) % 4] : 0;
-  sprite(art.villager, frame * 32, row * 48, 32, player.x, player.y - 46, player.flip, 48);
+  sprite(art.villager, frame * 32, row * 32, 32, player.x, player.y - 30 - (frame ? 1 : 0), player.flip);
 }
 
 let last = performance.now();

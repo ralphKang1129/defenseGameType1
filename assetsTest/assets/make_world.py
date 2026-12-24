@@ -9,11 +9,11 @@ SHIRT = ramp("2b2170 3a46a8 3f78d0 56a8e4")
 RED = ramp("6b1230 85193c bd2b47 e54b55")
 
 
-H = 48  # 마을 주민 캔버스 높이 (32x48, 머리 약 1/4)
+H = 32  # 마을 주민 캔버스 (타일과 같은 32x32, 키 약 28px, 발 바닥 y=29)
 
 
 def villager(facing, step, arm=True):
-    """facing: down, up, right. step: 0 서기, 1·2 걷기. 32x48, 발 바닥 y=45."""
+    """facing: down, up, right. step: 0 서기, 1·2 걷기."""
     img = [[(0, 0, 0, 0)] * 32 for _ in range(H)]
 
     def box(x0, y0, x1, y1, color):
@@ -23,46 +23,40 @@ def villager(facing, step, arm=True):
 
     lift_l, lift_r = (2, 0) if step == 1 else (0, 2) if step == 2 else (0, 0)
     bob = 1 if step else 0
-    # 다리와 장화
-    for x0, lift in ((11, lift_l), (17, lift_r)):
-        box(x0, 31 - bob, x0 + 3, 42 - lift, BROWN[1])
-        box(x0, 42 - lift, x0 + 3, 45 - lift, BROWN[0])
-    if facing == "right":  # 옆모습은 다리가 겹쳐 보이게
-        pass
-    # 몸통, 허리띠
-    box(10, 17 - bob, 21, 30 - bob, SHIRT[2])
-    box(18, 17 - bob, 21, 30 - bob, SHIRT[1])
-    box(10, 27 - bob, 21, 29 - bob, BROWN[2])
-    box(15, 27 - bob, 16, 29 - bob, GOLD[2])
-    # 팔
+    for x0, lift in ((12, lift_l), (16, lift_r)):  # 다리와 장화
+        box(x0, 24 - bob, x0 + 3, 27 - lift, BROWN[1])
+        box(x0, 27 - lift, x0 + 3, 29 - lift, BROWN[0])
+    box(11, 14 - bob, 20, 23 - bob, SHIRT[2])  # 몸통, 허리띠
+    box(17, 14 - bob, 20, 23 - bob, SHIRT[1])
+    box(11, 21 - bob, 20, 22 - bob, BROWN[2])
+    box(15, 21 - bob, 16, 22 - bob, GOLD[2])
     if not arm:
         pass
     elif facing == "right":
-        box(14, 18 - bob, 17, 27 - bob, SHIRT[1])
-        box(14, 27 - bob, 17, 29 - bob, SKIN[2])
+        box(14, 15 - bob, 17, 20 - bob, SHIRT[1])
+        box(14, 20 - bob, 17, 22 - bob, SKIN[2])
     else:
         sw_l, sw_r = (step == 2) * 1, (step == 1) * 1
-        box(7, 18 - bob, 9, 27 - bob + sw_l, SHIRT[3])
-        box(22, 18 - bob, 24, 27 - bob + sw_r, SHIRT[1])
-        box(7, 27 - bob + sw_l, 9, 29 - bob + sw_l, SKIN[2])
-        box(22, 27 - bob + sw_r, 24, 29 - bob + sw_r, SKIN[2])
-    # 머리 (몸 위에 놓는다)
-    top = 3 - bob
-    paint(img, ellipse(15.5, top + 7, 6.5, 6.5), SKIN[1:])
-    box(14, top + 12, 17, top + 14, SKIN[1])
-    hair = ellipse(15.5, top + 5.5, 7.5, 6)
-    for y in range(top, top + 14):
+        box(8, 15 - bob, 10, 20 - bob + sw_l, SHIRT[3])
+        box(21, 15 - bob, 23, 20 - bob + sw_r, SHIRT[1])
+        box(8, 20 - bob + sw_l, 10, 22 - bob + sw_l, SKIN[2])
+        box(21, 20 - bob + sw_r, 23, 22 - bob + sw_r, SKIN[2])
+    top = 2 - bob  # 머리
+    paint(img, ellipse(15.5, top + 6, 5.5, 5.5), SKIN[1:])
+    box(14, top + 10, 17, top + 12, SKIN[1])
+    hair = ellipse(15.5, top + 4.5, 6.5, 5)
+    for y in range(top, top + 12):
         for x in range(32):
             if facing == "up":
-                cover = hair(x, y) or ellipse(15.5, top + 8, 6.5, 5.5)(x, y)
+                cover = hair(x, y) or ellipse(15.5, top + 7, 5.5, 4.5)(x, y)
             elif facing == "right":
-                cover = hair(x, y) and (y < top + 6 or x < 14) or (9 <= x <= 12 and top + 6 <= y <= top + 11)
+                cover = hair(x, y) and (y < top + 5 or x < 14) or (10 <= x <= 12 and top + 5 <= y <= top + 9)
             else:
-                cover = hair(x, y) and (y < top + 6 or x < 10 or x > 21)
+                cover = hair(x, y) and (y < top + 5 or x < 11 or x > 20)
             if cover:
-                img[y][x] = BROWN[3] if x + y < 24 else BROWN[2]
-    for x in {"down": (12, 18), "right": (19,), "up": ()}[facing]:
-        box(x, top + 7, x + 1, top + 9, INK)
+                img[y][x] = BROWN[3] if x + y < 20 else BROWN[2]
+    for x in {"down": (13, 17), "right": (18,), "up": ()}[facing]:
+        box(x, top + 6, x + 1, top + 8, INK)
     return outline(img)
 
 

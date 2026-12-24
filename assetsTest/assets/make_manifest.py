@@ -42,8 +42,8 @@ def icons(folder):
 
 def build():
     walk = "characters/villager_sheet.png"
-    characters = [entry(f"서기 · {ko}", walk, 32, row=r, order=[0], delays=[500], fh=48) for r, ko in enumerate(("앞", "뒤", "옆"))]
-    characters += [entry(f"걷기 · {ko}", walk, 32, row=r, order=[1, 0, 2, 0], delays=[130] * 4, fh=48)
+    characters = [entry(f"서기 · {ko}", walk, 32, row=r, order=[0], delays=[500], fh=32) for r, ko in enumerate(("앞", "뒤", "옆"))]
+    characters += [entry(f"걷기 · {ko}", walk, 32, row=r, order=[1, 0, 2, 0], delays=[130] * 4, fh=32)
                    for r, ko in enumerate(("앞", "뒤", "옆"))]
     actions = [entry(f"{LABEL[n]} 동작", f"animations/villager/{n}_sheet.png", 96, CAST if n == "fishing" else ACTION)
                for n in ("pickaxe", "axe", "sword", "fishing")]
