@@ -20,6 +20,7 @@ var room_t := 0.0
 var t := 0.0
 var scroll := 0.0
 var lunge := {}
+var cast_t := 0.0
 var dead := {}
 var fx: Array = []
 var banner := {}
@@ -188,6 +189,7 @@ func on_event(e: Dictionary) -> void:
 			_add({"k": "ring", "a": p, "col": GOLD, "dur": 0.5, "r": 70.0})
 			_add({"k": "stars", "a": p + Vector2(0, -60), "col": GOLD, "dur": 2.0})
 		"lord_skill":
+			cast_t = 0.7
 			_say(e["name"] + "!", GOLD, 1.3, 50)
 			var lp := _lord_pos()
 			match String(e.get("skill", "")):
@@ -256,6 +258,7 @@ func update(dt: float) -> void:
 	room_t += dt
 	if sim.phase == "move":
 		scroll += dt * 260.0
+	cast_t = maxf(0.0, cast_t - dt)
 	for k in lunge.keys():
 		lunge[k] -= dt
 		if lunge[k] <= 0.0:
@@ -410,6 +413,9 @@ func _draw_mon_unit(m: Dictionary, off: Vector2) -> void:
 	elif v.flash.has(uid):
 		pose = "hurt"
 		pt = clampf(1.0 - float(v.flash[uid]) / 0.3, 0.0, 1.0)
+	if inst.get("lord", false) and cast_t > 0.0:
+		pose = "cast"
+		pt = 1.0 - cast_t / 0.7
 	v._draw_monster(m["id"], p + lp + jit, sz, fl, inst["ghost"], pose, pt)
 	if m.get("shield", 0.0) > 0.0:
 		var sa := 0.35 + 0.15 * sin(t * 8.0)

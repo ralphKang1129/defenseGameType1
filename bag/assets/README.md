@@ -24,3 +24,6 @@ PNG, 투명 배경, 정사각 512x512 권장 (최소 256). **파일을 넣으면
 - `monsters/anim/<id>_{idle,attack,hurt,die}_sheet.png`: 32x32 프레임을 가로로 이은 시트. 대기는 시간으로 반복, 전투 화면은 공격/피격 때 해당 시트를 쓴다 (`view.gd` `_draw_monster`의 `pose`).
 - `rooms/stage_*`, `rooms/room_*`: assetsTest 의 `make_stage.py` (타일을 속성별로 물들인 벽/바닥/방 카드).
 - 갱신: `cd ../assetsTest/assets && python3 make_all.py` 후 `monsters/`, `monsters/anim/`, `stage/` 를 bag 로 복사.
+- `heroes/<id>.png`, `heroes/anim/<id>_{idle,walk,attack,hurt,die}_sheet.png`: 용사 16종 (`make_heroes.py`). 이동 중 걷기, 공격/피격/쓰러짐 때 해당 시트.
+- `overlords/<id>.png`, `overlords/anim/<id>_{idle,cast}_sheet.png`: 마왕 3종 (`make_lords.py`). 마왕 스킬을 쓰면 시전 시트.
+- `items/trap_*.png`: 함정 3종 (`make_lords.py`).

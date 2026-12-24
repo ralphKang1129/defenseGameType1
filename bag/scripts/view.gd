@@ -330,7 +330,7 @@ func _eyes(c: Vector2, spread: float, r: float, col: Color = Color.WHITE, look: 
 func _draw_monster(id: String, c: Vector2, sz: float, fl: float = 0.0, ghost: bool = false, pose: String = "", pt: float = 0.0) -> void:
 	var md: Dictionary = game.d["monsters"][id]
 	if md.get("lord", false):
-		_draw_overlord(id, c + Vector2(0, 4), sz * 1.0)
+		_draw_overlord(id, c + Vector2(0, 4), sz * 1.0, "cast" if pose == "cast" else "", pt)
 		return
 	var m0 := Color.WHITE
 	if ghost:
@@ -463,8 +463,14 @@ func _hero_weapon(id: String, c: Vector2, k: float) -> void:
 				_poly(PackedVector2Array([sh + Vector2(-k * 0.3, -k * 0.35), sh + Vector2(k * 0.3, -k * 0.35), sh + Vector2(k * 0.3, k * 0.1), sh + Vector2(0, k * 0.5), sh + Vector2(-k * 0.3, k * 0.1)]), Color("8aa0c0") if id != "hero_paladin" else Color("f0f4ff"))
 				draw_line(sh + Vector2(0, -k * 0.35), sh + Vector2(0, k * 0.45), Color(0, 0, 0, 0.35), 2.0)
 
-func _draw_overlord(id: String, c: Vector2, sz: float) -> void:
+func _draw_overlord(id: String, c: Vector2, sz: float, pose: String = "", pt: float = 0.0) -> void:
 	var od: Dictionary = game.d["overlords"][id]
+	var sheet := _img("overlords", "anim/%s_%s_sheet" % [id, pose if pose != "" else "idle"])
+	if sheet != null:
+		var n := maxi(1, int(sheet.get_width() / 32))
+		var fi := int(t_anim * 4.0) % n if pose == "" else clampi(int(pt * n), 0, n - 1)
+		draw_texture_rect_region(sheet, Rect2(c - Vector2(sz, sz) * 0.6, Vector2(sz, sz) * 1.2), Rect2(fi * 32, 0, 32, 32))
+		return
 	var tex := _img("overlords", id)
 	if tex != null:
 		draw_texture_rect(tex, Rect2(c - Vector2(sz, sz) * 0.6, Vector2(sz, sz) * 1.2), false)
