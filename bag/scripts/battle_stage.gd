@@ -441,7 +441,7 @@ func _draw_hero_unit(h: Dictionary) -> void:
 			return
 		# 쓰러지며 사라진다
 		v.draw_arc(p + Vector2(0, 40), 46, 0, TAU, 24, Color(ec.r, ec.g, ec.b, 0.3 * (1.0 - dt / 0.6)), 4.0)
-		v._draw_hero(h["id"], p + Vector2(0, dt * 40.0), (108.0 if boss else 82.0) * (1.0 - dt * 0.5), 0.6)
+		v._draw_hero(h["id"], p, 108.0 if boss else 82.0, 0.0, "die", dt / 0.6)
 		return
 	v.draw_arc(p + Vector2(0, 40), 50 if not boss else 64, 0, TAU, 28, Color(ec.r, ec.g, ec.b, 0.6), 4.0)
 	var lg: float = lunge.get(uid, 0.0)
@@ -455,7 +455,18 @@ func _draw_hero_unit(h: Dictionary) -> void:
 	if sim.phase == "move":
 		march = absf(sin(t * 10.0 + float(hero_index(uid)))) * 8.0
 	var sz := 108.0 if boss else 82.0
-	v._draw_hero(h["id"], p + lp + jit - Vector2(0, march), sz, fl)
+	var hpose := ""
+	var hpt := 0.0
+	if lg > 0.0:
+		hpose = "attack"
+		hpt = 1.0 - lg / 0.28
+	elif v.flash.has(uid):
+		hpose = "hurt"
+		hpt = clampf(1.0 - float(v.flash[uid]) / 0.3, 0.0, 1.0)
+	elif sim.phase == "move":
+		hpose = "walk"
+		hpt = fmod(t * 5.0 + hero_index(uid) * 0.25, 1.0)
+	v._draw_hero(h["id"], p + lp + jit - Vector2(0, march), sz, fl, hpose, hpt)
 	var bw := 96.0 if boss else 80.0
 	v._bar(Rect2(p.x - bw * 0.5, p.y + sz * 0.58, bw, 9), h["hp"] / h["maxhp"], RED)
 	var cy := p.y - sz * 0.72

@@ -350,8 +350,14 @@ func _draw_monster(id: String, c: Vector2, sz: float, fl: float = 0.0, ghost: bo
 	var rar := Rules.rarity_idx(md.get("rarity", "normal"), game.cfg)
 	_art.draw(self, md.get("look", {"body": "round"}), col, c, sz, rar, _rar_col(md.get("rarity", "normal")), ghost, t_anim)
 
-func _draw_hero(id: String, c: Vector2, sz: float, fl: float = 0.0) -> void:
+func _draw_hero(id: String, c: Vector2, sz: float, fl: float = 0.0, pose: String = "", pt: float = 0.0) -> void:
 	var hd: Dictionary = game.d["heroes"][id]
+	var sheet := _img("heroes", "anim/%s_%s_sheet" % [id, pose if pose != "" else "idle"])
+	if sheet != null:
+		var n := maxi(1, int(sheet.get_width() / 32))
+		var fi := int(t_anim * 4.0 + c.x * 0.011) % n if pose == "" else clampi(int(pt * n), 0, n - 1)
+		draw_texture_rect_region(sheet, Rect2(c - Vector2(sz, sz) * 0.6, Vector2(sz, sz) * 1.2), Rect2(fi * 32, 0, 32, 32), Color.WHITE.lightened(fl))
+		return
 	var tex := _img("heroes", id)
 	if tex != null:
 		draw_texture_rect(tex, Rect2(c - Vector2(sz, sz) * 0.6, Vector2(sz, sz) * 1.2), false, Color.WHITE.lightened(fl))

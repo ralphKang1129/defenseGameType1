@@ -1,0 +1,98 @@
+[
+ {
+  "id": "hero_warrior",
+  "name": "전사",
+  "element": "lava",
+  "boss": false
+ },
+ {
+  "id": "hero_mage",
+  "name": "마법사",
+  "element": "ice",
+  "boss": false
+ },
+ {
+  "id": "hero_rogue",
+  "name": "도적",
+  "element": "dark",
+  "boss": false
+ },
+ {
+  "id": "hero_cleric",
+  "name": "성직자",
+  "element": "swamp",
+  "boss": false
+ },
+ {
+  "id": "hero_archer",
+  "name": "궁수",
+  "element": "swamp",
+  "boss": false
+ },
+ {
+  "id": "hero_knight",
+  "name": "기사",
+  "element": "ice",
+  "boss": false
+ },
+ {
+  "id": "boss_hero_king",
+  "name": "용사왕",
+  "element": "lava",
+  "boss": true
+ },
+ {
+  "id": "boss_hero_saint",
+  "name": "성녀",
+  "element": "swamp",
+  "boss": true
+ },
+ {
+  "id": "hero_berserker",
+  "name": "광전사",
+  "element": "lava",
+  "boss": false
+ },
+ {
+  "id": "hero_paladin",
+  "name": "성기사",
+  "element": "ice",
+  "boss": false
+ },
+ {
+  "id": "hero_assassin",
+  "name": "암살자",
+  "element": "dark",
+  "boss": false
+ },
+ {
+  "id": "hero_archmage",
+  "name": "대마법사",
+  "element": "lava",
+  "boss": false
+ },
+ {
+  "id": "hero_priest",
+  "name": "대사제",
+  "element": "swamp",
+  "boss": false
+ },
+ {
+  "id": "hero_ranger",
+  "name": "레인저",
+  "element": "dark",
+  "boss": false
+ },
+ {
+  "id": "boss_hero_slayer",
+  "name": "용살자",
+  "element": "ice",
+  "boss": true
+ },
+ {
+  "id": "boss_hero_sage",
+  "name": "대현자",
+  "element": "dark",
+  "boss": true
+ }
+]
