@@ -347,6 +347,12 @@ def finish(cv):
 
 def transform(cv, sx=1.0, sy=1.0, dx=0, dy=0):
     """바닥 가운데 기준 늘리기/눌리기 + 이동 (최근접)."""
+    xs = [x for y in range(N) for x in range(N) if cv.px[y][x] is not None]
+    if xs:  # 화면 밖으로 잘리지 않게 이동량 제한 (외곽선 1픽셀 여유)
+        half = (max(xs) - min(xs) + 1) * sx / 2
+        mid = (max(xs) + min(xs)) / 2 - 16
+        dx = max(-(16 - half - 1) - mid * sx, min(16 - half - 1 - mid * sx, dx))
+        dx = int(round(dx))
     new = Canvas()
     for y in range(N):
         for x in range(N):
@@ -393,7 +399,11 @@ def frame(m, kind, i):
         al = (1.0, 0.85, 0.55, 0.25)[i]
         fl = (0.5, 0.3, 0.1, 0.0)[i]
         PH["blink"] = True
-    cv = transform(make(m), sx, sy, dx, dy)
+    try:
+        from monster_hand import HAND
+    except ImportError:
+        HAND = {}
+    cv = transform(HAND[m["id"]](m) if m["id"] in HAND else make(m), sx, sy, dx, dy)
     img = finish(cv)
     if fl:
         img = flash(img, fl)
