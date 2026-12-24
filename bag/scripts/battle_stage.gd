@@ -388,7 +388,11 @@ func _draw_mon_unit(m: Dictionary, off: Vector2) -> void:
 	# 바닥 속성 링
 	v.draw_arc(p + Vector2(0, 44), 54, 0, TAU, 28, Color(ec.r, ec.g, ec.b, 0.55), 4.0)
 	if not m["alive"]:
-		_tomb(p + Vector2(0, 20))
+		var dtm: float = dead.get(uid, 99.0)
+		if dtm < 0.6:
+			v._draw_monster(m["id"], p, MON_SIZE, 0.0, inst["ghost"], "die", dtm / 0.6)
+		else:
+			_tomb(p + Vector2(0, 20))
 		return
 	var lg: float = lunge.get(uid, 0.0)
 	var jit := Vector2.ZERO
