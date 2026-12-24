@@ -68,6 +68,10 @@ def build():
                           ("농사", "items/farming"), ("음식", "items/food"), ("수집품", "items/collectibles"),
                           ("소모품", "items/consumables")):
         groups.append((title, [e for e in icons(folder) if e["src"] not in used]))
+    mons = json.loads((ROOT / "monsters" / "_source.json").read_text(encoding="utf-8"))
+    for title, kind, delays in (("몬스터 · 대기", "idle", [180, 150, 180, 150]), ("몬스터 · 공격", "attack", [140, 90, 120, 160]),
+                                ("몬스터 · 피격", "hurt", [120, 120]), ("몬스터 · 죽음", "die", [120, 120, 140, 200])):
+        groups.append((title, [entry(mo["name"], f"monsters/{mo['id']}_{kind}_sheet.png", 32, delays) for mo in mons]))
     groups.append(("아이템 애니메이션", [entry(LABEL[n], f"animations/{n}_sheet.png", 32, [70] * 16)
                                     for n in ("coin", "gem", "heart", "potion", "torch")]))
     groups.append(("오브젝트", icons("objects")))

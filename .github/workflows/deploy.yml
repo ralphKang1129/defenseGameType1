@@ -23,14 +23,16 @@ jobs:
           mv /root/.local/share/godot/export_templates/*/ ~/.local/share/godot/export_templates/4.7.2.stable || true
       - name: Export Web
         run: |
-          mkdir -p build/web
+          mkdir -p build/web/game
           godot --headless --path game --import || true
-          godot --headless --path game --export-release Web ../build/web/index.html
+          godot --headless --path game --export-release Web ../build/web/game/index.html
       - name: Export Web (bag - 가방 용사)
         run: |
           mkdir -p build/web/bag
           godot --headless --path bag --import || true
           godot --headless --path bag --export-release Web ../build/web/bag/index.html
+      - name: Copy main site
+        run: cp site/index.html build/web/index.html
       - name: Copy asset pages (assetsTest)
         run: cp -r assetsTest build/web/assetsTest
       - uses: actions/upload-pages-artifact@v3

@@ -1,0 +1,194 @@
+[
+ {
+  "id": "mon_slime",
+  "name": "말랑이",
+  "rarity": "normal",
+  "element": "swamp"
+ },
+ {
+  "id": "mon_bat",
+  "name": "박쥐",
+  "rarity": "normal",
+  "element": "dark"
+ },
+ {
+  "id": "mon_flame",
+  "name": "불꽃도깨비",
+  "rarity": "normal",
+  "element": "lava"
+ },
+ {
+  "id": "mon_yeti",
+  "name": "눈덩이",
+  "rarity": "normal",
+  "element": "ice"
+ },
+ {
+  "id": "mon_frog",
+  "name": "늪개구리",
+  "rarity": "rare",
+  "element": "swamp"
+ },
+ {
+  "id": "mon_golem",
+  "name": "돌덩이",
+  "rarity": "rare",
+  "element": "lava"
+ },
+ {
+  "id": "mon_mimic",
+  "name": "상자귀",
+  "rarity": "rare",
+  "element": "dark"
+ },
+ {
+  "id": "mon_ghoul",
+  "name": "구울",
+  "rarity": "rare",
+  "element": "dark"
+ },
+ {
+  "id": "mon_magmaslime",
+  "name": "용암말랑이",
+  "rarity": "unique",
+  "element": "lava"
+ },
+ {
+  "id": "mon_frostbat",
+  "name": "서리박쥐",
+  "rarity": "unique",
+  "element": "ice"
+ },
+ {
+  "id": "mon_moss",
+  "name": "이끼골렘",
+  "rarity": "unique",
+  "element": "swamp"
+ },
+ {
+  "id": "mon_wraith",
+  "name": "원혼",
+  "rarity": "unique",
+  "element": "dark"
+ },
+ {
+  "id": "mon_inferno",
+  "name": "화염마수",
+  "rarity": "epic",
+  "element": "lava"
+ },
+ {
+  "id": "mon_frostwolf",
+  "name": "서리늑대",
+  "rarity": "epic",
+  "element": "ice"
+ },
+ {
+  "id": "mon_bogking",
+  "name": "늪왕",
+  "rarity": "epic",
+  "element": "swamp"
+ },
+ {
+  "id": "mon_drake",
+  "name": "불씨용",
+  "rarity": "legend",
+  "element": "lava"
+ },
+ {
+  "id": "mon_reaper",
+  "name": "저승사자",
+  "rarity": "legend",
+  "element": "dark"
+ },
+ {
+  "id": "mon_overdragon",
+  "name": "흑염룡",
+  "rarity": "myth",
+  "element": "dark"
+ },
+ {
+  "id": "mon_hoarder",
+  "name": "곳간지기",
+  "rarity": "special",
+  "element": "dark"
+ },
+ {
+  "id": "mon_phoenix",
+  "name": "불사조",
+  "rarity": "special",
+  "element": "lava"
+ },
+ {
+  "id": "mon_steam",
+  "name": "증기정령",
+  "rarity": "unique",
+  "element": "ice"
+ },
+ {
+  "id": "mon_vampire",
+  "name": "흡혈귀",
+  "rarity": "unique",
+  "element": "dark"
+ },
+ {
+  "id": "mon_toxfrog",
+  "name": "독개구리",
+  "rarity": "unique",
+  "element": "swamp"
+ },
+ {
+  "id": "mon_glacier",
+  "name": "빙하거인",
+  "rarity": "epic",
+  "element": "ice"
+ },
+ {
+  "id": "mon_treasuregolem",
+  "name": "보물골렘",
+  "rarity": "epic",
+  "element": "lava"
+ },
+ {
+  "id": "mon_storm",
+  "name": "폭풍정령",
+  "rarity": "epic",
+  "element": "ice"
+ },
+ {
+  "id": "mon_count",
+  "name": "흡혈백작",
+  "rarity": "epic",
+  "element": "dark"
+ },
+ {
+  "id": "mon_titan",
+  "name": "용암거인",
+  "rarity": "legend",
+  "element": "lava"
+ },
+ {
+  "id": "mon_deathknight",
+  "name": "사신기사",
+  "rarity": "legend",
+  "element": "ice"
+ },
+ {
+  "id": "mon_witch",
+  "name": "늪의마녀",
+  "rarity": "legend",
+  "element": "swamp"
+ },
+ {
+  "id": "mon_abyss",
+  "name": "심연군주",
+  "rarity": "myth",
+  "element": "dark"
+ },
+ {
+  "id": "mon_fairy",
+  "name": "곳간요정",
+  "rarity": "special",
+  "element": "swamp"
+ }
+]

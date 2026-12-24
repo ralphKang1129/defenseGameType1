@@ -1,0 +1,857 @@
+[
+ {
+  "id": "mon_slime",
+  "name": "말랑이",
+  "glyph": "말",
+  "element": "swamp",
+  "hp": 30,
+  "atk": 4,
+  "cd": 1.4,
+  "dtype": "phys",
+  "color": "7ed957",
+  "trait": "pack",
+  "desc": "같은 종이 한 방에 모일수록 강해진다",
+  "prey": true,
+  "rarity": "normal",
+  "look": {
+   "body": "blob",
+   "feat": [
+    "belly"
+   ],
+   "eyes": "cute",
+   "mouth": "smile",
+   "fx": "spores"
+  }
+ },
+ {
+  "id": "mon_bat",
+  "name": "박쥐",
+  "glyph": "박",
+  "element": "dark",
+  "hp": 14,
+  "atk": 3,
+  "cd": 0.6,
+  "dtype": "phys",
+  "color": "9a6ad8",
+  "trait": "rogue_bane",
+  "desc": "도적에게 1.5배 피해",
+  "prey": true,
+  "rarity": "normal",
+  "look": {
+   "body": "tiny",
+   "feat": [
+    "wings_bat",
+    "ears_pointed"
+   ],
+   "eyes": "slit",
+   "ecol": "fff3a0",
+   "mouth": "fangs"
+  }
+ },
+ {
+  "id": "mon_flame",
+  "name": "불꽃도깨비",
+  "glyph": "불",
+  "element": "lava",
+  "hp": 22,
+  "atk": 6,
+  "cd": 1.6,
+  "dtype": "magic",
+  "color": "ff8a3d",
+  "trait": "aoe",
+  "desc": "방 안의 용사 모두를 공격 (60%)",
+  "prey": true,
+  "rarity": "normal",
+  "look": {
+   "body": "tall",
+   "feat": [
+    "flame_hair",
+    "arms"
+   ],
+   "acc": "ffd36a",
+   "eyes": "angry",
+   "ecol": "2a1020",
+   "mouth": "grin",
+   "fx": "embers"
+  }
+ },
+ {
+  "id": "mon_yeti",
+  "name": "눈덩이",
+  "glyph": "눈",
+  "element": "ice",
+  "hp": 36,
+  "atk": 4,
+  "cd": 1.6,
+  "dtype": "magic",
+  "color": "bfe8f5",
+  "trait": "chill",
+  "desc": "맞은 용사의 공격이 느려진다",
+  "prey": true,
+  "rarity": "normal",
+  "look": {
+   "body": "round",
+   "feat": [
+    "ears_round",
+    "snowcap",
+    "belly",
+    "arms"
+   ],
+   "eyes": "cute",
+   "mouth": "tongue",
+   "fx": "snow"
+  }
+ },
+ {
+  "id": "mon_frog",
+  "name": "늪개구리",
+  "glyph": "개",
+  "element": "swamp",
+  "hp": 28,
+  "atk": 5,
+  "cd": 1.5,
+  "dtype": "phys",
+  "color": "4f9a3a",
+  "trait": "devour",
+  "desc": "옆 칸 몬스터를 삼켜 영구히 성장",
+  "prey": false,
+  "rarity": "rare",
+  "look": {
+   "body": "blob",
+   "feat": [
+    "belly"
+   ],
+   "acc": "4f9a3a",
+   "eyes": "cute",
+   "mouth": "tongue"
+  }
+ },
+ {
+  "id": "mon_golem",
+  "name": "돌덩이",
+  "glyph": "돌",
+  "element": "lava",
+  "hp": 70,
+  "atk": 5,
+  "cd": 2.2,
+  "dtype": "phys",
+  "color": "a8825a",
+  "trait": "magres",
+  "desc": "받는 마법 피해 절반",
+  "prey": false,
+  "rarity": "rare",
+  "look": {
+   "body": "box",
+   "feat": [
+    "cracks",
+    "arms"
+   ],
+   "acc": "ffb347",
+   "eyes": "glow",
+   "ecol": "ffe07a",
+   "mouth": "line"
+  }
+ },
+ {
+  "id": "mon_mimic",
+  "name": "상자귀",
+  "glyph": "상",
+  "element": "dark",
+  "hp": 34,
+  "atk": 5,
+  "cd": 1.8,
+  "dtype": "phys",
+  "color": "c9873a",
+  "trait": "loot",
+  "desc": "전리품 후보가 1개 늘어난다",
+  "prey": false,
+  "rarity": "rare",
+  "look": {
+   "body": "chest",
+   "feat": [],
+   "eyes": "cute",
+   "mouth": "none"
+  }
+ },
+ {
+  "id": "mon_ghoul",
+  "name": "구울",
+  "glyph": "구",
+  "element": "dark",
+  "hp": 40,
+  "atk": 5,
+  "cd": 1.7,
+  "dtype": "phys",
+  "color": "7a8a7a",
+  "trait": "grow",
+  "desc": "용사를 쓰러뜨릴 때마다 영구히 강해진다",
+  "prey": false,
+  "rarity": "rare",
+  "look": {
+   "body": "tall",
+   "feat": [
+    "ears_pointed",
+    "scars",
+    "arms"
+   ],
+   "eyes": "hollow",
+   "ecol": "d8ff8a",
+   "mouth": "grin"
+  }
+ },
+ {
+  "id": "mon_magmaslime",
+  "name": "용암말랑이",
+  "glyph": "용",
+  "element": "lava",
+  "hp": 65,
+  "atk": 12,
+  "cd": 1.5,
+  "dtype": "phys",
+  "rarity": "unique",
+  "color": "ff6a3d",
+  "trait": "burn",
+  "desc": "맞은 용사가 불타서 계속 피해를 입는다",
+  "prey": false,
+  "look": {
+   "body": "blob",
+   "feat": [
+    "cracks",
+    "flame_hair"
+   ],
+   "acc": "ffb347",
+   "eyes": "angry",
+   "ecol": "2a1020",
+   "mouth": "fangs",
+   "fx": "embers"
+  }
+ },
+ {
+  "id": "mon_frostbat",
+  "name": "서리박쥐",
+  "glyph": "서",
+  "element": "ice",
+  "hp": 59,
+  "atk": 8,
+  "cd": 0.8,
+  "dtype": "phys",
+  "rarity": "unique",
+  "color": "8fd8ff",
+  "trait": "chill",
+  "desc": "빠르게 물어서 용사의 공격을 느리게 한다",
+  "prey": false,
+  "look": {
+   "body": "tiny",
+   "feat": [
+    "wings_bat",
+    "icicles"
+   ],
+   "acc": "bfe8ff",
+   "eyes": "glow",
+   "ecol": "8fd8ff",
+   "mouth": "fangs",
+   "fx": "snow"
+  }
+ },
+ {
+  "id": "mon_moss",
+  "name": "이끼골렘",
+  "glyph": "이",
+  "element": "swamp",
+  "hp": 117,
+  "atk": 12,
+  "cd": 2.0,
+  "dtype": "phys",
+  "rarity": "unique",
+  "color": "5f8f4a",
+  "trait": "physres",
+  "desc": "받는 물리 피해 절반",
+  "prey": false,
+  "look": {
+   "body": "box",
+   "feat": [
+    "moss",
+    "arms",
+    "horns"
+   ],
+   "acc": "7bd05a",
+   "eyes": "glow",
+   "ecol": "d8ff8a",
+   "mouth": "line",
+   "fx": "spores"
+  }
+ },
+ {
+  "id": "mon_wraith",
+  "name": "원혼",
+  "glyph": "원",
+  "element": "dark",
+  "hp": 90,
+  "atk": 12,
+  "cd": 1.6,
+  "dtype": "phys",
+  "rarity": "unique",
+  "color": "8a7ac8",
+  "trait": "lifesteal",
+  "desc": "입힌 피해의 30%만큼 체력을 회복한다",
+  "prey": false,
+  "look": {
+   "body": "ghost",
+   "feat": [
+    "hood"
+   ],
+   "eyes": "hollow",
+   "ecol": "c8a8ff",
+   "mouth": "line",
+   "fx": "souls",
+   "acc": "a98aff"
+  }
+ },
+ {
+  "id": "mon_inferno",
+  "name": "화염마수",
+  "glyph": "화",
+  "element": "lava",
+  "hp": 142,
+  "atk": 18,
+  "cd": 1.7,
+  "dtype": "magic",
+  "rarity": "epic",
+  "color": "ff5a2a",
+  "trait": "aoe",
+  "desc": "방 안의 용사 모두를 공격 (60%)",
+  "prey": false,
+  "look": {
+   "body": "beast",
+   "feat": [
+    "ears_pointed",
+    "flame_hair",
+    "tail",
+    "spikes"
+   ],
+   "acc": "ffb347",
+   "eyes": "angry",
+   "ecol": "ffe07a",
+   "mouth": "grin",
+   "fx": "embers"
+  }
+ },
+ {
+  "id": "mon_frostwolf",
+  "name": "서리늑대",
+  "glyph": "늑",
+  "element": "ice",
+  "hp": 105,
+  "atk": 15,
+  "cd": 1.0,
+  "dtype": "phys",
+  "rarity": "epic",
+  "color": "b8e8ff",
+  "trait": "cleave",
+  "desc": "한 번에 두 명의 용사를 공격한다",
+  "prey": false,
+  "look": {
+   "body": "beast",
+   "feat": [
+    "ears_pointed",
+    "tail_bushy",
+    "icicles"
+   ],
+   "eyes": "angry",
+   "ecol": "8fd8ff",
+   "mouth": "fangs",
+   "fx": "snow"
+  }
+ },
+ {
+  "id": "mon_bogking",
+  "name": "늪왕",
+  "glyph": "왕",
+  "element": "swamp",
+  "hp": 158,
+  "atk": 16,
+  "cd": 1.8,
+  "dtype": "phys",
+  "rarity": "epic",
+  "color": "3f7a30",
+  "trait": "devour",
+  "desc": "옆 칸 먹잇감을 삼켜 영구히 성장",
+  "prey": false,
+  "look": {
+   "body": "blob",
+   "feat": [
+    "crown",
+    "tusks",
+    "moss"
+   ],
+   "acc": "a8d05a",
+   "eyes": "angry",
+   "ecol": "ffe07a",
+   "mouth": "tongue",
+   "fx": "spores"
+  }
+ },
+ {
+  "id": "mon_drake",
+  "name": "불씨용",
+  "glyph": "용",
+  "element": "lava",
+  "hp": 187,
+  "atk": 26,
+  "cd": 1.5,
+  "dtype": "magic",
+  "rarity": "legend",
+  "color": "ff8a1a",
+  "trait": "burn",
+  "desc": "마법 피해, 맞은 용사가 불타오른다",
+  "prey": false,
+  "look": {
+   "body": "dragon",
+   "feat": [
+    "wings_fire",
+    "horns",
+    "tail",
+    "belly"
+   ],
+   "acc": "ffb347",
+   "eyes": "slit",
+   "ecol": "ffe07a",
+   "mouth": "fangs",
+   "fx": "embers"
+  }
+ },
+ {
+  "id": "mon_reaper",
+  "name": "저승사자",
+  "glyph": "저",
+  "element": "dark",
+  "hp": 143,
+  "atk": 21,
+  "cd": 1.4,
+  "dtype": "phys",
+  "rarity": "legend",
+  "color": "6a4a9a",
+  "trait": "lifesteal",
+  "desc": "입힌 피해의 30%만큼 체력을 회복한다",
+  "prey": false,
+  "look": {
+   "body": "ghost",
+   "feat": [
+    "hood",
+    "scythe"
+   ],
+   "eyes": "glow",
+   "ecol": "ff5a7a",
+   "mouth": "none",
+   "fx": "souls",
+   "acc": "b08aff"
+  }
+ },
+ {
+  "id": "mon_overdragon",
+  "name": "흑염룡",
+  "glyph": "흑",
+  "element": "dark",
+  "hp": 351,
+  "atk": 50,
+  "cd": 1.5,
+  "dtype": "magic",
+  "rarity": "myth",
+  "color": "3a2060",
+  "trait": "aoe",
+  "desc": "방 안의 용사 모두를 불태우는 어둠의 용",
+  "prey": false,
+  "look": {
+   "body": "dragon",
+   "feat": [
+    "wings_dragon",
+    "horns_big",
+    "tail",
+    "spikes"
+   ],
+   "acc": "5a2a9a",
+   "eyes": "slit",
+   "ecol": "ff3a5a",
+   "mouth": "grin",
+   "fx": "souls"
+  }
+ },
+ {
+  "id": "mon_hoarder",
+  "name": "곳간지기",
+  "glyph": "곳",
+  "element": "dark",
+  "hp": 61,
+  "atk": 7,
+  "cd": 1.6,
+  "dtype": "phys",
+  "rarity": "special",
+  "color": "e0a83a",
+  "trait": "loot2",
+  "desc": "전리품 후보가 2개 늘어난다",
+  "prey": false,
+  "look": {
+   "body": "chest",
+   "feat": [],
+   "acc": "ffcf4a",
+   "eyes": "cute",
+   "mouth": "none"
+  }
+ },
+ {
+  "id": "mon_phoenix",
+  "name": "불사조",
+  "glyph": "불",
+  "element": "lava",
+  "hp": 231,
+  "atk": 33,
+  "cd": 1.5,
+  "dtype": "magic",
+  "rarity": "special",
+  "color": "ffb03a",
+  "trait": "phoenix",
+  "desc": "쓰러져도 한 번 체력 50%로 되살아난다",
+  "prey": false,
+  "look": {
+   "body": "dragon",
+   "feat": [
+    "wings_fire",
+    "flame_hair",
+    "tail",
+    "halo"
+   ],
+   "acc": "ffd36a",
+   "eyes": "glow",
+   "ecol": "fff3a0",
+   "mouth": "none",
+   "fx": "embers"
+  }
+ },
+ {
+  "id": "mon_steam",
+  "name": "증기정령",
+  "glyph": "증",
+  "element": "ice",
+  "hp": 62,
+  "atk": 9,
+  "cd": 1.2,
+  "dtype": "magic",
+  "color": "d8e8f0",
+  "trait": "chill",
+  "rarity": "unique",
+  "desc": "차가운 안개가 용사의 발을 묶는다",
+  "look": {
+   "body": "ghost",
+   "feat": [
+    "ears_round"
+   ],
+   "eyes": "cute",
+   "mouth": "smile",
+   "fx": "snow",
+   "acc": "ffffff"
+  },
+  "prey": false
+ },
+ {
+  "id": "mon_vampire",
+  "name": "흡혈귀",
+  "glyph": "흡",
+  "element": "dark",
+  "hp": 66,
+  "atk": 9,
+  "cd": 1.3,
+  "dtype": "phys",
+  "color": "8a2a4a",
+  "trait": "lifesteal",
+  "rarity": "unique",
+  "desc": "물어뜯어 체력을 되찾는다",
+  "look": {
+   "body": "tiny",
+   "feat": [
+    "wings_bat",
+    "ears_pointed",
+    "cape"
+   ],
+   "acc": "c02a4a",
+   "eyes": "slit",
+   "ecol": "ff5a7a",
+   "mouth": "fangs"
+  },
+  "prey": false
+ },
+ {
+  "id": "mon_toxfrog",
+  "name": "독개구리",
+  "glyph": "독",
+  "element": "swamp",
+  "hp": 62,
+  "atk": 8,
+  "cd": 1.3,
+  "dtype": "magic",
+  "color": "6adf6a",
+  "trait": "burn",
+  "rarity": "unique",
+  "desc": "독이 번지는 개구리",
+  "look": {
+   "body": "blob",
+   "feat": [
+    "spikes",
+    "belly"
+   ],
+   "acc": "c06aff",
+   "eyes": "angry",
+   "ecol": "d8ff8a",
+   "mouth": "tongue",
+   "fx": "spores"
+  },
+  "prey": false
+ },
+ {
+  "id": "mon_glacier",
+  "name": "빙하거인",
+  "glyph": "빙",
+  "element": "ice",
+  "hp": 150,
+  "atk": 14,
+  "cd": 2.0,
+  "dtype": "phys",
+  "color": "9ad0ea",
+  "trait": "physres",
+  "rarity": "epic",
+  "desc": "얼음 갑옷은 칼도 튕겨낸다",
+  "look": {
+   "body": "box",
+   "feat": [
+    "icicles",
+    "snowcap",
+    "arms"
+   ],
+   "acc": "dff6ff",
+   "eyes": "glow",
+   "ecol": "8fd8ff",
+   "mouth": "line",
+   "fx": "snow"
+  },
+  "prey": false
+ },
+ {
+  "id": "mon_treasuregolem",
+  "name": "보물골렘",
+  "glyph": "보",
+  "element": "lava",
+  "hp": 140,
+  "atk": 15,
+  "cd": 1.9,
+  "dtype": "phys",
+  "color": "d9b24a",
+  "trait": "loot",
+  "rarity": "epic",
+  "desc": "몸에 박힌 보석이 전리품이 된다",
+  "look": {
+   "body": "box",
+   "feat": [
+    "gems",
+    "arms",
+    "crown"
+   ],
+   "acc": "e5484d",
+   "eyes": "glow",
+   "ecol": "ffe07a",
+   "mouth": "grin"
+  },
+  "prey": false
+ },
+ {
+  "id": "mon_storm",
+  "name": "폭풍정령",
+  "glyph": "폭",
+  "element": "ice",
+  "hp": 100,
+  "atk": 17,
+  "cd": 1.3,
+  "dtype": "magic",
+  "color": "aab8ff",
+  "trait": "aoe",
+  "rarity": "epic",
+  "desc": "폭풍으로 한 방을 휩쓴다",
+  "look": {
+   "body": "ghost",
+   "feat": [
+    "wings_dragon",
+    "horns"
+   ],
+   "acc": "8aa0ff",
+   "eyes": "glow",
+   "ecol": "ffffaa",
+   "mouth": "grin",
+   "fx": "snow"
+  },
+  "prey": false
+ },
+ {
+  "id": "mon_count",
+  "name": "흡혈백작",
+  "glyph": "백",
+  "element": "dark",
+  "hp": 125,
+  "atk": 17,
+  "cd": 1.2,
+  "dtype": "phys",
+  "color": "6a1a3a",
+  "trait": "lifesteal",
+  "rarity": "epic",
+  "desc": "우아하게 피를 마신다",
+  "look": {
+   "body": "tall",
+   "feat": [
+    "cape",
+    "ears_pointed"
+   ],
+   "acc": "c02a4a",
+   "eyes": "slit",
+   "ecol": "ff5a7a",
+   "mouth": "fangs",
+   "fx": "souls"
+  },
+  "prey": false
+ },
+ {
+  "id": "mon_titan",
+  "name": "용암거인",
+  "glyph": "타",
+  "element": "lava",
+  "hp": 190,
+  "atk": 24,
+  "cd": 1.9,
+  "dtype": "phys",
+  "color": "c8502a",
+  "trait": "cleave",
+  "rarity": "legend",
+  "desc": "내려치면 뒤의 용사도 맞는다",
+  "look": {
+   "body": "box",
+   "feat": [
+    "horns_big",
+    "cracks",
+    "arms",
+    "spikes"
+   ],
+   "acc": "ffb347",
+   "eyes": "angry",
+   "ecol": "ffe07a",
+   "mouth": "grin",
+   "fx": "embers"
+  },
+  "prey": false
+ },
+ {
+  "id": "mon_deathknight",
+  "name": "사신기사",
+  "glyph": "기",
+  "element": "ice",
+  "hp": 150,
+  "atk": 22,
+  "cd": 1.2,
+  "dtype": "phys",
+  "color": "4a5a8a",
+  "trait": "cleave",
+  "rarity": "legend",
+  "desc": "얼어붙은 갑옷 속 망령",
+  "look": {
+   "body": "tall",
+   "feat": [
+    "hood",
+    "scythe",
+    "icicles"
+   ],
+   "acc": "8fd8ff",
+   "eyes": "glow",
+   "ecol": "8fd8ff",
+   "mouth": "none",
+   "fx": "snow"
+  },
+  "prey": false
+ },
+ {
+  "id": "mon_witch",
+  "name": "늪의마녀",
+  "glyph": "녀",
+  "element": "swamp",
+  "hp": 130,
+  "atk": 23,
+  "cd": 1.5,
+  "dtype": "magic",
+  "color": "7a3a9a",
+  "trait": "burn",
+  "rarity": "legend",
+  "desc": "끓는 솥에서 독이 번진다",
+  "look": {
+   "body": "ghost",
+   "feat": [
+    "hood",
+    "ears_pointed"
+   ],
+   "acc": "8aff6a",
+   "eyes": "glow",
+   "ecol": "8aff6a",
+   "mouth": "grin",
+   "fx": "spores"
+  },
+  "prey": false
+ },
+ {
+  "id": "mon_abyss",
+  "name": "심연군주",
+  "glyph": "심",
+  "element": "dark",
+  "hp": 330,
+  "atk": 46,
+  "cd": 1.4,
+  "dtype": "magic",
+  "color": "1a1030",
+  "trait": "lifesteal",
+  "rarity": "myth",
+  "desc": "심연에서 올라온 흡혈의 왕",
+  "look": {
+   "body": "dragon",
+   "feat": [
+    "wings_dragon",
+    "horns_big",
+    "cape",
+    "crown"
+   ],
+   "acc": "7a2aff",
+   "eyes": "slit",
+   "ecol": "ff3a5a",
+   "mouth": "grin",
+   "fx": "souls"
+  },
+  "prey": false
+ },
+ {
+  "id": "mon_fairy",
+  "name": "곳간요정",
+  "glyph": "요",
+  "element": "swamp",
+  "hp": 70,
+  "atk": 9,
+  "cd": 1.5,
+  "dtype": "magic",
+  "color": "f3e27a",
+  "trait": "loot2",
+  "rarity": "special",
+  "desc": "반짝이는 전리품을 더 불러온다",
+  "look": {
+   "body": "tiny",
+   "feat": [
+    "wings_fire",
+    "halo"
+   ],
+   "acc": "fff3a0",
+   "eyes": "cute",
+   "mouth": "smile",
+   "fx": "embers"
+  },
+  "prey": false
+ }
+]
