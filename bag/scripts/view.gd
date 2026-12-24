@@ -326,16 +326,24 @@ func _eyes(c: Vector2, spread: float, r: float, col: Color = Color.WHITE, look: 
 		draw_circle(p + Vector2(look * r * 0.3, r * 0.1), r * 0.55, _tc(C_INK))
 		draw_circle(p + Vector2(-r * 0.2 + look * r * 0.3, -r * 0.25), r * 0.2, _tc(Color.WHITE))
 
-func _draw_monster(id: String, c: Vector2, sz: float, fl: float = 0.0, ghost: bool = false) -> void:
+# 몬스터 한 장. pose: "" 이면 대기 모션(시간으로 반복), "attack"/"hurt"/"die" 면 pt(0~1)로 프레임 선택
+func _draw_monster(id: String, c: Vector2, sz: float, fl: float = 0.0, ghost: bool = false, pose: String = "", pt: float = 0.0) -> void:
 	var md: Dictionary = game.d["monsters"][id]
 	if md.get("lord", false):
 		_draw_overlord(id, c + Vector2(0, 4), sz * 1.0)
 		return
+	var m0 := Color.WHITE
+	if ghost:
+		m0 = Color(0.75, 0.9, 1.0, 0.7)
+	var sheet := _img("monsters", "anim/%s_%s_sheet" % [id, pose if pose != "" else "idle"])
+	if sheet != null:
+		var n := maxi(1, int(sheet.get_width() / 32))
+		var fi := int(t_anim * 5.0 + c.x * 0.013) % n if pose == "" else clampi(int(pt * n), 0, n - 1)
+		draw_texture_rect_region(sheet, Rect2(c - Vector2(sz, sz) * 0.6, Vector2(sz, sz) * 1.2), Rect2(fi * 32, 0, 32, 32), m0.lightened(fl))
+		return
 	var tex := _img("monsters", id)
 	if tex != null:
-		var m := Color.WHITE
-		if ghost:
-			m = Color(0.75, 0.9, 1.0, 0.7)
+		var m := m0
 		draw_texture_rect(tex, Rect2(c - Vector2(sz, sz) * 0.6, Vector2(sz, sz) * 1.2), false, m.lightened(fl))
 		return
 	var col := Color(md["color"]).lightened(fl)

@@ -18,3 +18,9 @@ PNG, 투명 배경, 정사각 512x512 권장 (최소 256). **파일을 넣으면
 `tools/art/` 의 `monsters_gen.py`(monsters.json 의 look 규칙으로 자동), `heroes_gen.py`, `overlords_gen.py`, `items_gen.py`, `sprites.py`(기사)가 32x32 도트를 찍고 8배 확대(256x256)해 이 폴더에 저장한다.
 다시 만들기: `python3 tools/art/monsters_gen.py assets && python3 tools/art/heroes_gen.py assets && python3 tools/art/overlords_gen.py assets && python3 tools/art/items_gen.py assets` 후 `Godot --headless --path . --import`.
 직접 그린 그림으로 바꾸려면 같은 파일명으로 덮어쓰면 된다 (생성기를 다시 돌리면 덮어써지니 주의).
+
+## 몬스터 애니메이션과 배경 (assetsTest 에서 가져온 것)
+- `monsters/<id>.png`: 32x32 정지 그림 (assetsTest 의 `make_monsters.py` 결과). 게임은 Nearest 필터로 확대한다 (`project.godot` 기본 텍스처 필터).
+- `monsters/anim/<id>_{idle,attack,hurt,die}_sheet.png`: 32x32 프레임을 가로로 이은 시트. 대기는 시간으로 반복, 전투 화면은 공격/피격 때 해당 시트를 쓴다 (`view.gd` `_draw_monster`의 `pose`).
+- `rooms/stage_*`, `rooms/room_*`: assetsTest 의 `make_stage.py` (타일을 속성별로 물들인 벽/바닥/방 카드).
+- 갱신: `cd ../assetsTest/assets && python3 make_all.py` 후 `monsters/`, `monsters/anim/`, `stage/` 를 bag 로 복사.

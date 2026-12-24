@@ -398,7 +398,15 @@ func _draw_mon_unit(m: Dictionary, off: Vector2) -> void:
 		jit = Vector2(randf_range(-4, 4), randf_range(-3, 3))
 	var lp := Vector2(0, -sin(lg / 0.28 * PI) * 34.0) if lg > 0.0 else Vector2.ZERO
 	var sz := MON_SIZE * (1.12 if inst.get("lord", false) else 1.0)
-	v._draw_monster(m["id"], p + lp + jit, sz, fl, inst["ghost"])
+	var pose := ""
+	var pt := 0.0
+	if lg > 0.0:
+		pose = "attack"
+		pt = 1.0 - lg / 0.28
+	elif v.flash.has(uid):
+		pose = "hurt"
+		pt = clampf(1.0 - float(v.flash[uid]) / 0.3, 0.0, 1.0)
+	v._draw_monster(m["id"], p + lp + jit, sz, fl, inst["ghost"], pose, pt)
 	if m.get("shield", 0.0) > 0.0:
 		var sa := 0.35 + 0.15 * sin(t * 8.0)
 		v.draw_circle(p + Vector2(0, 6), 62.0, Color(0.55, 0.85, 1.0, sa * 0.5))
