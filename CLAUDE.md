@@ -7,4 +7,5 @@
 | `assetsTest/` | 도트 에셋, 에셋 관리 화면, 마을 테스트 | `/assetsTest/` |
 
 - 작업하는 폴더의 파일만 읽는다.
+- 에셋 작업을 이어받을 때는 먼저 `assetsTest/CLAUDE.md` 를 읽는다.
 - `main` 푸시 → GitHub Pages 자동 배포 (`.github/workflows/deploy.yml`)
