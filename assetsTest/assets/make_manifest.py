@@ -80,6 +80,7 @@ def build():
                                for sid, sp in dinos["species"].items()]))
     groups.append(("공룡 · 알 부화", [entry(f"{CK.get(c, c)} 알", f"dinos/egg_{c}_hatch_sheet.png", 32, [200, 120, 120, 200, 160, 400])
                                   for c in dinos["colors"]]))
+    groups.append(("공룡 · 랩터 정밀(실험)", [entry("랩터 64x64 원본", "dinos/raptor_detail.png"), entry("랩터 32x32 축소", "dinos/raptor_detail_32.png"), entry("랩터 64x64 4프레임", "dinos/raptor_detail_sheet.png", 64, [160, 120, 160, 120])]))
     groups.append(("아이템 애니메이션", [entry(LABEL[n], f"animations/{n}_sheet.png", 32, [70] * 16)
                                     for n in ("coin", "gem", "heart", "potion", "torch")]))
     groups.append(("오브젝트", icons("objects")))
