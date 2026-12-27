@@ -27,6 +27,7 @@
 - 공룡(mutant 용): `assets/make_dinos.py` 가 유전자(몸통·머리·등·꼬리·색·무늬·눈)를 부품으로 조합해 그린다. 6종 기본 종 + 알 7색 + 24개 돌연변이 미리보기(`preview_dino_mutants.png`). 결과는 `assets/dinos/`.
 - 공룡 정밀 도트: 좌표로 그리는 방식(make_raptor 계열)은 형태가 어색해 폐기했다. 대신 `assets/pixelize.py`(그림 PNG -> 배경 제거 -> 박스 평균 축소 -> k-means 색 줄이기 -> 외곽선)로 레퍼런스를 도트로 바꾼다. 레퍼런스는 `assets/dinos/_ref/`(사용자 제공 벨로키랍토르 진화 차트). 결과 `dinos/raptor_ref_128.png`. 다음: 부위(머리/몸통·무늬/꼬리/팔/다리)별 변형을 같은 포즈의 Tier1~3에서 잘라 조립식으로.
 - 콩벌레(공벌레): 사용자 제공 레퍼런스 차트(`assets/isopod/_ref/chart.jpg`)를 `make_isopod.py` 가 잘라 `pixelize.py` 로 변환(128x128, 12장: 종류 4, 동작 4, 진화 Tier0~3). 좌표로 직접 그린 콩벌레는 어색해서 폐기. 황금 Tier3 처럼 빛 번짐이 있으면 `bg_s/bg_v` 로 배경 판정을 넓힌다.
+- 콩벌레 애니메이션: `assets/make_isopod_anim.py` 가 정지 그림(idle/curling/ball)에서 만든다 -> `isopod/anim/<이름>_sheet.png` (걷기 6, 말리기 8, 공 숨쉬기 4, 구르기 8, 밥 먹기 9(프레임 176x128, 옆에 먹이), 피격 4). 부위를 잘라 붙이면 균열이 생기므로 앞쪽 열을 휘게(bend)·다리를 비례 이동하는 방식을 쓴다.
 - bag에서 재사용할 에셋 목록: `assets/재사용목록.md`
 - 마을의 걷기 조작감·충돌, 뷰어의 검색·버튼 클릭은 직접 눌러 확인하지 않았다.
 - 플레이어에게 보이는 AI 생성 콘텐츠는 스팀 출시 때 공개 대상이다.

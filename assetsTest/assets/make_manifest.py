@@ -84,6 +84,9 @@ def build():
     iso = [("ducky", "러버덕키"), ("cappuccino", "카푸치노"), ("cherry", "체리블러썸"), ("panda", "화이트샤크/판다")]
     groups.append(("콩벌레 · 종류", [entry(n, f"isopod/isopod_{k}.png") for k, n in iso]))
     groups.append(("콩벌레 · 동작", [entry(n, f"isopod/isopod_{k}.png") for k, n in (("idle", "대기/걷기"), ("curling", "말리는 중"), ("ball", "동그랗게"), ("rolling", "구르기"))]))
+    from make_isopod_anim import ANIMS
+    names = dict(walk="걷기", curl="말리기(동그랗게)", ball_idle="공 숨쉬기", roll="구르기", eat="밥 먹기", hurt="피격")
+    groups.append(("콩벌레 · 애니메이션", [dict(entry(names[k], f"isopod/anim/{k}_sheet.png", w, d, fh=128), w=w, h=128) for k, (_, w, d) in ANIMS.items()]))
     groups.append(("콩벌레 · 진화 단계", [entry(f"Tier {i}", f"isopod/isopod_tier{i}.png") for i in range(4)]))
     groups.append(("아이템 애니메이션", [entry(LABEL[n], f"animations/{n}_sheet.png", 32, [70] * 16)
                                     for n in ("coin", "gem", "heart", "potion", "torch")]))
