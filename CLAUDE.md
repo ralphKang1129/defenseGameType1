@@ -5,7 +5,6 @@
 | `site/` | 메인 페이지 (게임·에셋 이동 버튼) | `/` |
 | `game/` | 방어 게임 (Godot, `game/CLAUDE.md`) | `/game/` |
 | `bag/` | 가방 용사 (Godot, `bag/CLAUDE.md`) | `/bag/` |
-| `isopod-collector/` | 콩벌레 모으기: 수집·교배 방치형 (Godot, `isopod-collector/CLAUDE.md`) | `/mutant/` |
 | `assetsTest/` | 도트 에셋, 에셋 관리 화면, 마을 테스트 | `/assetsTest/` |
 
 - 작업하는 폴더의 파일만 읽는다.
