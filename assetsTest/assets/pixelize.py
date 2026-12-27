@@ -92,7 +92,7 @@ def kmeans(points, k, iters=12, seed=3):
     return [tuple(int(v) for v in c) for c in cent]
 
 
-def pixelize(src, width=112, colors=22, canvas=128, foot=120, bg_s=0.13, bg_v=0.74):
+def pixelize(src, width=112, colors=22, canvas=128, foot=120, bg_s=0.13, bg_v=0.74, blue_shadow=False):
     w, h, img = read_png(src)
     # 배경 = 가장자리에서 이어지는 밝고 채도 낮은 영역 (안쪽의 흰 무늬는 살린다)
     cand = [[is_bg(img[y][x], bg_s, bg_v) for x in range(w)] for y in range(h)]
@@ -104,6 +104,12 @@ def pixelize(src, width=112, colors=22, canvas=128, foot=120, bg_s=0.13, bg_v=0.
             bg[y][x] = True
             stack += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
     fg = [[not bg[y][x] for x in range(w)] for y in range(h)]
+    if blue_shadow:   # 흰 몸 아래 푸른 회색 그림자 제거
+        for y in range(h):
+            for x in range(w):
+                hh, ss, vv = colorsys.rgb_to_hsv(*(v / 255 for v in img[y][x]))
+                if fg[y][x] and 0.52 <= hh <= 0.68 and 0.05 <= ss <= 0.28 and vv > 0.62:
+                    fg[y][x] = False
     keep = keep_largest(fg, w, h)
     # 잘라낼 범위(전경의 경계 상자)
     xs = [p[0] for p in keep]
