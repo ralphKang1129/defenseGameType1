@@ -81,7 +81,10 @@ def build():
     groups.append(("공룡 · 알 부화", [entry(f"{CK.get(c, c)} 알", f"dinos/egg_{c}_hatch_sheet.png", 32, [200, 120, 120, 200, 160, 400])
                                   for c in dinos["colors"]]))
     groups.append(("공룡 · 랩터 도트(레퍼런스 변환)", [entry("랩터 Tier0 128x128", "dinos/raptor_ref_128.png")]))
-    groups.append(("콩벌레(실험)", [entry("콩벌레 걷기 4프레임", "dinos/pillbug_walk_sheet.png", 128, [140, 140, 140, 140]), entry("콩벌레 동그랗게", "dinos/pillbug_ball.png")]))
+    iso = [("ducky", "러버덕키"), ("cappuccino", "카푸치노"), ("cherry", "체리블러썸"), ("panda", "화이트샤크/판다")]
+    groups.append(("콩벌레 · 종류", [entry(n, f"isopod/isopod_{k}.png") for k, n in iso]))
+    groups.append(("콩벌레 · 동작", [entry(n, f"isopod/isopod_{k}.png") for k, n in (("idle", "대기/걷기"), ("curling", "말리는 중"), ("ball", "동그랗게"), ("rolling", "구르기"))]))
+    groups.append(("콩벌레 · 진화 단계", [entry(f"Tier {i}", f"isopod/isopod_tier{i}.png") for i in range(4)]))
     groups.append(("아이템 애니메이션", [entry(LABEL[n], f"animations/{n}_sheet.png", 32, [70] * 16)
                                     for n in ("coin", "gem", "heart", "potion", "torch")]))
     groups.append(("오브젝트", icons("objects")))

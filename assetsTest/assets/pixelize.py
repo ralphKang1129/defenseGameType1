@@ -54,9 +54,9 @@ def read_png(path):
     return w, h, [[tuple(r[x * ch:x * ch + 3]) for x in range(w)] for r in rows]
 
 
-def is_bg(c):
+def is_bg(c, max_s=0.13, min_v=0.74):
     h, s, v = colorsys.rgb_to_hsv(c[0] / 255, c[1] / 255, c[2] / 255)
-    return v > 0.74 and s < 0.13
+    return v > min_v and s < max_s
 
 
 def keep_largest(mask, w, h):
@@ -92,9 +92,17 @@ def kmeans(points, k, iters=12, seed=3):
     return [tuple(int(v) for v in c) for c in cent]
 
 
-def pixelize(src, width=112, colors=22, canvas=128, foot=120):
+def pixelize(src, width=112, colors=22, canvas=128, foot=120, bg_s=0.13, bg_v=0.74):
     w, h, img = read_png(src)
-    bg = [[is_bg(img[y][x]) for x in range(w)] for y in range(h)]
+    # 배경 = 가장자리에서 이어지는 밝고 채도 낮은 영역 (안쪽의 흰 무늬는 살린다)
+    cand = [[is_bg(img[y][x], bg_s, bg_v) for x in range(w)] for y in range(h)]
+    bg = [[False] * w for _ in range(h)]
+    stack = [(x, y) for x in range(w) for y in (0, h - 1)] + [(x, y) for y in range(h) for x in (0, w - 1)]
+    while stack:
+        x, y = stack.pop()
+        if 0 <= x < w and 0 <= y < h and cand[y][x] and not bg[y][x]:
+            bg[y][x] = True
+            stack += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
     fg = [[not bg[y][x] for x in range(w)] for y in range(h)]
     keep = keep_largest(fg, w, h)
     # 잘라낼 범위(전경의 경계 상자)
