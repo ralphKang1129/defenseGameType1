@@ -29,6 +29,7 @@
 - 콩벌레(공벌레): 사용자 제공 레퍼런스 차트(`assets/isopod/_ref/chart.jpg`)를 `make_isopod.py` 가 잘라 `pixelize.py` 로 변환(128x128, 12장: 종류 4, 동작 4, 진화 Tier0~3). 좌표로 직접 그린 콩벌레는 어색해서 폐기. 황금 Tier3 처럼 빛 번짐이 있으면 `bg_s/bg_v` 로 배경 판정을 넓힌다.
 - 콩벌레 애니메이션: `assets/make_isopod_anim.py` 가 정지 그림(idle/curling/ball)에서 만든다 -> `isopod/anim/<이름>_sheet.png` (걷기 6, 말리기 8, 공 숨쉬기 4, 구르기 8, 밥 먹기 9(프레임 176x128, 옆에 먹이), 피격 4). 부위를 잘라 붙이면 균열이 생기므로 앞쪽 열을 휘게(bend)·다리를 비례 이동하는 방식을 쓴다.
 - 콩벌레 12종: 도감 차트(`isopod/_ref/species_chart.jpg`)에서 `make_isopod_species.py` 가 걷는 모습/공 24장 변환 -> `isopod/species/<id>_walk|ball.png`(오른쪽을 보게 뒤집음). 흰 몸 종은 `bg_s`를 낮추고 `blue_shadow`로 푸른 그림자를 지운다. 종별 애니메이션은 아직 기본 종(러버덕키)만 있다.
+- 콩벌레 +12종(총 24종): 마스터 로스터 차트(`isopod/_ref/roster_chart.jpg`)에서 `make_isopod_species.py --new`(SPECIES2) 로 변환. 일반6/고급6(카푸치노 포함)/희귀6/영웅5 구성, 차트 좌표 C2X/C2Y.
 - bag에서 재사용할 에셋 목록: `assets/재사용목록.md`
 - 마을의 걷기 조작감·충돌, 뷰어의 검색·버튼 클릭은 직접 눌러 확인하지 않았다.
 - 플레이어에게 보이는 AI 생성 콘텐츠는 스팀 출시 때 공개 대상이다.

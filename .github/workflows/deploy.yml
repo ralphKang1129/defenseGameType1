@@ -31,6 +31,11 @@ jobs:
           mkdir -p build/web/bag
           godot --headless --path bag --import || true
           godot --headless --path bag --export-release Web ../build/web/bag/index.html
+      - name: Export Web (mutant - 콩벌레 분해 연구소)
+        run: |
+          mkdir -p build/web/mutant
+          godot --headless --path mutant --import || true
+          godot --headless --path mutant --export-release Web ../build/web/mutant/index.html
       - name: Copy main site
         run: cp site/index.html build/web/index.html
       - name: Copy asset pages (assetsTest)
