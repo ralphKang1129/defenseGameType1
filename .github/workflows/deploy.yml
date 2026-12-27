@@ -31,11 +31,11 @@ jobs:
           mkdir -p build/web/bag
           godot --headless --path bag --import || true
           godot --headless --path bag --export-release Web ../build/web/bag/index.html
-      - name: Export Web (콩벌레모으기 (경로 mutant 로 배포))
+      - name: Export Web (isopod-collector (경로 mutant 로 배포))
         run: |
           mkdir -p build/web/mutant
-          godot --headless --path 콩벌레모으기 --import || true
-          godot --headless --path 콩벌레모으기 --export-release Web ../build/web/mutant/index.html
+          godot --headless --path isopod-collector --import || true
+          godot --headless --path isopod-collector --export-release Web ../build/web/mutant/index.html
       - name: Copy main site
         run: cp site/index.html build/web/index.html
       - name: Copy asset pages (assetsTest)
