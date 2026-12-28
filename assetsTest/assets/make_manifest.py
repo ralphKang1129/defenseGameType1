@@ -73,14 +73,6 @@ def build():
                                 ("몬스터 · 피격", "hurt", [120, 120]), ("몬스터 · 죽음", "die", [120, 120, 140, 200])):
         groups.append((title, [entry(mo["name"], f"monsters/{mo['id']}_{kind}_sheet.png", 32, delays) for mo in mons]))
     CK = dict(green="초록", red="빨강", blue="파랑", purple="보라", yellow="노랑", orange="주황", gray="회색")
-    dinos = json.loads((ROOT / "dinos" / "_source.json").read_text(encoding="utf-8"))
-    for title, kind, delays in (("공룡 · 대기", "idle", [180, 150, 180, 150]), ("공룡 · 공격", "attack", [140, 90, 120, 160]),
-                                ("공룡 · 피격", "hurt", [120, 120]), ("공룡 · 죽음", "die", [120, 120, 140, 200])):
-        groups.append((title, [entry(sp["name"], f"dinos/dino_{sid}_{kind}_sheet.png", 32, delays)
-                               for sid, sp in dinos["species"].items()]))
-    groups.append(("공룡 · 알 부화", [entry(f"{CK.get(c, c)} 알", f"dinos/egg_{c}_hatch_sheet.png", 32, [200, 120, 120, 200, 160, 400])
-                                  for c in dinos["colors"]]))
-    groups.append(("공룡 · 랩터 도트(레퍼런스 변환)", [entry("랩터 Tier0 128x128", "dinos/raptor_ref_128.png")]))
     groups.append(("아이템 애니메이션", [entry(LABEL[n], f"animations/{n}_sheet.png", 32, [70] * 16)
                                     for n in ("coin", "gem", "heart", "potion", "torch")]))
     groups.append(("오브젝트", icons("objects")))

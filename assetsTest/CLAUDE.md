@@ -24,8 +24,6 @@
 - (해결) 마을 주민을 타일 크기(32x32 캔버스, 키 약 28px)로 맞추고 머리를 작게 다시 그렸다. 행동 시트는 96x96(발 위치 (48,71)), 손에 든 도구는 0.62배. 32x48로 키워 봤더니 타일·집·나무에 비해 너무 커서 되돌렸다.
 - 행동은 좌우 방향만 있다.
 - 용사 16종은 `assets/make_heroes.py`(디자인 `hero_hand.py`), 마왕 3종+함정 3종은 `make_lords.py`(디자인 `overlord_hand.py`). 몬스터 32종은 새 스타일로 만들었다(`assets/make_monsters.py`, 대기/공격/피격/죽음 시트). UI, 폭발 효과는 아직 없다. 몬스터 원본 정의는 `assets/monsters/_source.json`. 종마다 개별 디자인은 `assets/monster_hand.py`(셀 셰이딩 도구 + 32종 함수, 없는 id는 `make_monsters.py` 의 공통 틀로 그림).
-- 공룡(mutant 용): `assets/make_dinos.py` 가 유전자(몸통·머리·등·꼬리·색·무늬·눈)를 부품으로 조합해 그린다. 6종 기본 종 + 알 7색 + 24개 돌연변이 미리보기(`preview_dino_mutants.png`). 결과는 `assets/dinos/`.
-- 공룡 정밀 도트: 좌표로 그리는 방식(make_raptor 계열)은 형태가 어색해 폐기했다. 대신 `assets/pixelize.py`(그림 PNG -> 배경 제거 -> 박스 평균 축소 -> k-means 색 줄이기 -> 외곽선)로 레퍼런스를 도트로 바꾼다. 레퍼런스는 `assets/dinos/_ref/`(사용자 제공 벨로키랍토르 진화 차트). 결과 `dinos/raptor_ref_128.png`. 다음: 부위(머리/몸통·무늬/꼬리/팔/다리)별 변형을 같은 포즈의 Tier1~3에서 잘라 조립식으로.
 - bag에서 재사용할 에셋 목록: `assets/재사용목록.md`
 - 마을의 걷기 조작감·충돌, 뷰어의 검색·버튼 클릭은 직접 눌러 확인하지 않았다.
 - 플레이어에게 보이는 AI 생성 콘텐츠는 스팀 출시 때 공개 대상이다.
